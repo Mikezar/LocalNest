@@ -1,0 +1,83 @@
+.badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 3px 10px;
+  border-radius: 999px;
+  font-size: 13px;
+  font-weight: 600;
+  white-space: nowrap;
+  background: var(--status-idle-bg);
+  color: var(--status-idle-fg);
+}
+
+.badge[data-tone='active'] {
+  background: var(--status-active-bg);
+  color: var(--status-active-fg);
+}
+
+.badge[data-tone='done'] {
+  background: var(--status-done-bg);
+  color: var(--status-done-fg);
+}
+
+.badge[data-tone='warning'] {
+  background: var(--status-warning-bg);
+  color: var(--status-warning-fg);
+}
+
+.badge[data-tone='failed'] {
+  background: var(--status-failed-bg);
+  color: var(--status-failed-fg);
+}
+
+.icon {
+  flex: none;
+}
+
+/* Icon-only status, e.g. next to a file name in the Browse tree. */
+.mark {
+  /* Anchors the hidden label; otherwise rows far down the tree stretch the page height. */
+  position: relative;
+  flex: none;
+  display: inline-grid;
+  place-items: center;
+  color: var(--primary);
+}
+
+.mark[data-tone='done'] {
+  color: var(--status-done-fg);
+}
+
+.mark[data-tone='warning'] {
+  color: var(--status-warning-fg);
+}
+
+.mark[data-tone='failed'] {
+  color: var(--status-failed-fg);
+}
+
+.srOnly {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+.spin {
+  animation: spin 0.9s linear infinite;
+}
+
+@keyframes spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .spin {
+    animation: none;
+  }
+}

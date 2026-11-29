@@ -29,3 +29,19 @@ describe('StatusCard', () => {
     expect(await screen.findByText('Backend: unreachable')).toBeInTheDocument()
   })
 })
+
+describe('StatusCard compact', () => {
+  it('shows only the status dot but keeps the status for screen readers', async () => {
+    vi.mocked(getHealth).mockResolvedValue({
+      status: 'healthy',
+      application: 'LocalNest',
+      version: '0.1.0',
+      environment: 'development',
+    })
+    renderWithProviders(<StatusCard compact />)
+    const status = screen.getByRole('status')
+    expect(await screen.findByText('Backend: connected')).toBeInTheDocument()
+    expect(status).toHaveAttribute('title', 'Backend: connected')
+    expect(status).not.toHaveTextContent('Local workspace')
+  })
+})

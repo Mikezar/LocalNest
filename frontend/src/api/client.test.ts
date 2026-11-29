@@ -1,6 +1,15 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
-import { ApiError, getDrives, getHealth, listDirectory, scanDirectory } from './client'
+import {
+  addToIndex,
+  ApiError,
+  getDocuments,
+  getDrives,
+  getHealth,
+  getJobs,
+  listDirectory,
+  scanDirectory,
+} from './client'
 
 const fetchMock = vi.fn()
 
@@ -45,6 +54,38 @@ describe('listDirectory', () => {
   it('asks for one level only', async () => {
     await listDirectory('C:/x y')
     expect(fetchMock).toHaveBeenCalledWith('/api/directories/C%3A%2Fx%20y?depth=0')
+  })
+})
+
+describe('addToIndex', () => {
+  it('POSTs the path as one URL segment', async () => {
+    fetchMock.mockResolvedValue(jsonResponse(202, { job_id: 'abc', status: 'queued' }))
+    await expect(addToIndex('C:/a #b/c.pdf')).resolves.toEqual({ job_id: 'abc', status: 'queued' })
+    expect(fetchMock).toHaveBeenCalledWith('/api/directories/C%3A%2Fa%20%23b%2Fc.pdf', {
+      method: 'POST',
+    })
+  })
+
+  it('reports the backend detail when the path is rejected', async () => {
+    fetchMock.mockResolvedValue(jsonResponse(404, { detail: "Path 'C:/gone' does not exist." }))
+    await expect(addToIndex('C:/gone')).rejects.toMatchObject({
+      status: 404,
+      detail: "Path 'C:/gone' does not exist.",
+    })
+  })
+})
+
+describe('getJobs', () => {
+  it('lists jobs from /jobs', async () => {
+    await getJobs()
+    expect(fetchMock).toHaveBeenCalledWith('/api/jobs')
+  })
+})
+
+describe('getDocuments', () => {
+  it('lists registered documents with a GET to /documents', async () => {
+    await getDocuments()
+    expect(fetchMock).toHaveBeenCalledWith('/api/documents')
   })
 })
 

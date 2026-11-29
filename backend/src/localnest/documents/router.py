@@ -5,7 +5,13 @@ from fastapi import APIRouter, HTTPException, Query
 
 from localnest.db.session import SessionDep
 from localnest.documents import discover_filesystem, list_drives
-from localnest.documents.schemas import FileSystem, ScanDirectoryResponse, to_file_system_dto
+from localnest.documents.schemas import (
+    DocumentResponse,
+    FileSystem,
+    ScanDirectoryResponse,
+    to_file_system_dto,
+)
+from localnest.documents.services import get_documents
 from localnest.jobs.services import create_scan_job
 
 router = APIRouter()
@@ -32,6 +38,31 @@ def read_directory(path: str, depth: Annotated[int, Query(ge=0, le=10)] = 1) -> 
 
 @router.post("/directories/{path:path}", status_code=202)
 def scan_directory(session: SessionDep, path: str) -> ScanDirectoryResponse:
-    job = create_scan_job(session, Path(path))
+    try:
+        job = create_scan_job(session, Path(path))
+    except FileNotFoundError as e:
+        raise HTTPException(status_code=404, detail=str(e)) from e
+    except NotADirectoryError as e:
+        raise HTTPException(status_code=400, detail=str(e)) from e
 
     return ScanDirectoryResponse(job_id=job.id, status=job.status)
+
+
+@router.get("/documents")
+def read_documents(session: SessionDep) -> list[DocumentResponse]:
+    documents = get_documents(session)
+
+    return [
+        DocumentResponse(
+            id=document.id,
+            name=document.name,
+            path_key=str(document.path_key),
+            display_path=str(document.display_path),
+            status=document.status,
+            extension=document.extension,
+            size_bytes=document.size_bytes,
+            created_at=document.created_at,
+            modified_at_disk=document.modified_at_disk,
+        )
+        for document in documents
+    ]

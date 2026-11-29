@@ -1,17 +1,26 @@
 import dataclasses
+import logging
+import uuid
 from pathlib import Path
 
 from sqlalchemy.orm import Session
 
 from localnest.db.models import Job, JobKind, JobStatus
 from localnest.documents.discovery import (
-    MAX_DEPTH,
-    discover_filesystem,
     is_directory_supported,
     is_file_supported,
 )
-from localnest.documents.models import DocumentFile, Folder, Node
-from localnest.jobs.models import IndexJobPayload
+from localnest.jobs.models import ScanJobPayload
+
+logger = logging.getLogger(__name__)
+
+
+def get_jobs(session: Session) -> list[Job]:
+    return session.query(Job).order_by(Job.created_at.desc()).all()
+
+
+def get_job(session: Session, job_id: uuid.UUID) -> Job | None:
+    return session.get(Job, job_id)
 
 
 def create_scan_job(session: Session, path: Path) -> Job:
@@ -23,28 +32,12 @@ def create_scan_job(session: Session, path: Path) -> Job:
     elif path.is_dir() and not is_directory_supported(path):
         raise ValueError(f"Directory '{path}' is not supported.")
 
-    payload = IndexJobPayload(path=str(path.resolve()))
+    payload = ScanJobPayload(path=str(path.resolve()))
     job = Job(kind=JobKind.SCAN, status=JobStatus.QUEUED, payload=dataclasses.asdict(payload))
 
     session.add(job)
     session.commit()
 
+    logger.info("Created scan job with ID %s for path %s", job.id, path)
+
     return job
-
-
-def _list_files_for_indexing(path: Path) -> tuple[DocumentFile, ...]:
-    nodes = discover_filesystem(path, depth=MAX_DEPTH)
-    return _get_flattened_files(nodes)
-
-
-def _get_flattened_files(nodes: tuple[Node, ...]) -> tuple[DocumentFile, ...]:
-    files: list[DocumentFile] = []
-
-    for node in nodes:
-        if isinstance(node, DocumentFile):
-            files.append(node)
-
-        if isinstance(node, Folder):
-            files.extend(_get_flattened_files(node.children))
-
-    return tuple(files)

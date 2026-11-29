@@ -4,7 +4,7 @@ import { describe, expect, it, vi } from 'vitest'
 
 import { TreeView } from './TreeView'
 import { buildRoot } from '../../lib/tree'
-import { arch, rootPath, scanResult } from '../../test/fixtures'
+import { aPdf, arch, rootPath, scanResult } from '../../test/fixtures'
 
 const root = buildRoot(rootPath, scanResult)
 
@@ -107,5 +107,27 @@ describe('TreeView while searching', () => {
     const filtered = { ...root, children: [arch] }
     render(<TreeView root={filtered} summarySource={root} selectedPath={null} onSelect={vi.fn()} />)
     expect(row('Knowledge')).toHaveTextContent('3 items')
+  })
+})
+
+describe('TreeView added files', () => {
+  it('marks files that are already added, with their status', () => {
+    const root = buildRoot(rootPath, scanResult)
+    render(
+      <TreeView
+        root={root}
+        selectedPath={null}
+        onSelect={() => {}}
+        initialExpanded={new Set([rootPath, arch.path])}
+        documentStatus={(path) => (path === aPdf.path ? 'new' : null)}
+      />,
+    )
+    const added = screen.getByRole('treeitem', { name: /^a\.pdf/ })
+    expect(added).toHaveTextContent('Added')
+    expect(added.querySelector('[title]')).toHaveAttribute(
+      'title',
+      'Added: File details are saved for later indexing and sync',
+    )
+    expect(screen.getByRole('treeitem', { name: /^notes\.txt/ })).not.toHaveTextContent('Added')
   })
 })

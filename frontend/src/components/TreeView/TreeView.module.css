@@ -3,6 +3,8 @@
 }
 
 .row {
+  /* Anchors the hidden status label, so far-down rows can't stretch the page. */
+  position: relative;
   display: flex;
   align-items: center;
   gap: 10px;
@@ -50,6 +52,17 @@
 .chevronSpacer {
   width: 22px;
   flex: none;
+  display: grid;
+  place-items: center;
+}
+
+.srOnly {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
 }
 
 .name {

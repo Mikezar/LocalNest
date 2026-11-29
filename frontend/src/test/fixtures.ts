@@ -1,4 +1,4 @@
-import type { FileSystemNode } from '../api/types'
+import type { FileSystemNode, IndexedDocument, Job } from '../api/types'
 
 const t = '2026-11-25T09:14:00Z'
 
@@ -54,3 +54,32 @@ export const notes: FileSystemNode = {
 
 export const scanResult: FileSystemNode[] = [arch, empty, notes]
 export const rootPath = 'C:/Docs/Knowledge'
+
+export function aJob(overrides: Partial<Job> = {}): Job {
+  return {
+    id: 'job-1',
+    kind: 'scan',
+    status: 'completed',
+    payload: { path: 'C:\\Docs\\Knowledge\\Arch' },
+    created_at: '2026-11-29T10:00:00+00:00',
+    started_at: '2026-11-29T10:00:01+00:00',
+    finished_at: '2026-11-29T10:00:04+00:00',
+    error: null,
+    ...overrides,
+  }
+}
+
+export function aDocument(overrides: Partial<IndexedDocument> = {}): IndexedDocument {
+  return {
+    id: 'doc-1',
+    name: 'a.pdf',
+    path_key: 'c:/docs/knowledge/arch/a.pdf',
+    display_path: 'C:\\Docs\\Knowledge\\Arch\\a.pdf',
+    status: 'new',
+    extension: '.pdf',
+    size_bytes: 2_400_000,
+    created_at: '2026-11-29T10:00:04+00:00',
+    modified_at_disk: '2026-11-25T09:14:00+00:00',
+    ...overrides,
+  }
+}

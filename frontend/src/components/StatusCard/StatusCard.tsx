@@ -1,7 +1,8 @@
 import { useHealth } from '../../hooks/useHealth'
 import styles from './StatusCard.module.css'
 
-export function StatusCard() {
+/** `compact`: just the status dot, for the collapsed sidebar; the text stays for screen readers. */
+export function StatusCard({ compact = false }: { compact?: boolean }) {
   const health = useHealth()
 
   const state = health.isSuccess ? 'connected' : health.isError ? 'unreachable' : 'checking'
@@ -10,6 +11,15 @@ export function StatusCard() {
     unreachable: 'Backend: unreachable',
     checking: 'Backend: checking…',
   }[state]
+
+  if (compact) {
+    return (
+      <div className={styles.compact} role="status" title={label}>
+        <span className={styles.dot} data-state={state} aria-hidden="true" />
+        <span className={styles.srOnly}>{label}</span>
+      </div>
+    )
+  }
 
   return (
     <div className={styles.card} role="status">

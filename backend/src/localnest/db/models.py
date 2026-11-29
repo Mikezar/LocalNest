@@ -2,10 +2,11 @@ import uuid
 from datetime import UTC, datetime
 from enum import StrEnum, auto
 
-from sqlalchemy import JSON, DateTime, Enum, ForeignKey, Integer, String, UniqueConstraint, Uuid
+from sqlalchemy import JSON, Enum, ForeignKey, Integer, String, UniqueConstraint, Uuid
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from localnest.db.base import Base
+from localnest.db.types import UtcDateTime
 
 
 class JobStatus(StrEnum):
@@ -15,9 +16,9 @@ class JobStatus(StrEnum):
     FAILED = auto()
 
 
-class FileStatus(StrEnum):
+class DocumentStatus(StrEnum):
+    NEW = auto()
     INDEXED = auto()
-    PENDING = auto()
     STALE = auto()
     FAILED = auto()
     MISSING = auto()
@@ -46,17 +47,20 @@ class Document(Base):
     id: Mapped[uuid.UUID] = mapped_column(Uuid, primary_key=True, default=uuid.uuid4)
     name: Mapped[str] = mapped_column(String, nullable=False)
     path_key: Mapped[str] = mapped_column(String, unique=True, nullable=False)
-    status: Mapped[FileStatus] = mapped_column(
+    display_path: Mapped[str] = mapped_column(String, nullable=False)
+    extension: Mapped[str] = mapped_column(String, nullable=False)
+    size_bytes: Mapped[int] = mapped_column(Integer, nullable=False)
+    status: Mapped[DocumentStatus] = mapped_column(
         Enum(
-            FileStatus,
+            DocumentStatus,
             create_constraint=True,
-            name="file_status",
+            name="document_status",
             values_callable=lambda enum_class: [member.value for member in enum_class],
         ),
         nullable=False,
     )
-    created_at: Mapped[datetime] = mapped_column(DateTime, nullable=False, default=utc_now)
-    modified_at_disk: Mapped[datetime] = mapped_column(DateTime, nullable=False)
+    created_at: Mapped[datetime] = mapped_column(UtcDateTime, nullable=False, default=utc_now)
+    modified_at_disk: Mapped[datetime] = mapped_column(UtcDateTime, nullable=False)
     tasks: Mapped[list[DocumentTask]] = relationship(
         "DocumentTask",
         back_populates="document",
@@ -87,9 +91,9 @@ class Job(Base):
         ),
         nullable=False,
     )
-    created_at: Mapped[datetime] = mapped_column(DateTime, nullable=False, default=utc_now)
-    started_at: Mapped[datetime | None] = mapped_column(DateTime)
-    finished_at: Mapped[datetime | None] = mapped_column(DateTime)
+    created_at: Mapped[datetime] = mapped_column(UtcDateTime, nullable=False, default=utc_now)
+    started_at: Mapped[datetime | None] = mapped_column(UtcDateTime)
+    finished_at: Mapped[datetime | None] = mapped_column(UtcDateTime)
     payload: Mapped[dict[str, object]] = mapped_column(JSON, nullable=False)
     error: Mapped[str | None] = mapped_column(String)
     tasks: Mapped[list[DocumentTask]] = relationship(
@@ -117,9 +121,9 @@ class DocumentTask(Base):
         ),
         nullable=False,
     )
-    created_at: Mapped[datetime] = mapped_column(DateTime, nullable=False, default=utc_now)
-    started_at: Mapped[datetime | None] = mapped_column(DateTime)
-    finished_at: Mapped[datetime | None] = mapped_column(DateTime)
+    created_at: Mapped[datetime] = mapped_column(UtcDateTime, nullable=False, default=utc_now)
+    started_at: Mapped[datetime | None] = mapped_column(UtcDateTime)
+    finished_at: Mapped[datetime | None] = mapped_column(UtcDateTime)
     attempts: Mapped[int] = mapped_column(Integer, nullable=False, default=0)
     error: Mapped[str | None] = mapped_column(String)
     job: Mapped[Job] = relationship("Job", back_populates="tasks")

@@ -4,6 +4,10 @@
   height: 100%;
 }
 
+.shell[data-sidebar='collapsed'] {
+  grid-template-columns: 76px minmax(0, 1fr);
+}
+
 .main {
   display: flex;
   flex-direction: column;
@@ -14,7 +18,8 @@
 }
 
 @media (max-width: 900px) {
-  .shell {
+  .shell,
+  .shell[data-sidebar='collapsed'] {
     grid-template-columns: 1fr;
     height: auto;
   }
