@@ -112,7 +112,9 @@
 .indexing {
   display: flex;
   align-items: center;
-  gap: 24px;
+  flex-wrap: wrap;
+  column-gap: 24px;
+  row-gap: 8px;
 }
 
 .indexing .label {
@@ -120,54 +122,97 @@
   padding: 0;
 }
 
-.pill {
-  display: inline-flex;
+.status {
+  display: flex;
   align-items: center;
-  gap: 8px;
-  padding: 6px 14px;
-  border-radius: 999px;
-  background: var(--bg);
-  border: 1px solid var(--border);
+  flex-wrap: wrap;
+  gap: 10px;
 }
 
-.pillDot {
-  width: 9px;
-  height: 9px;
-  border-radius: 50%;
-  background: #4b5563;
+.statusNote {
+  color: var(--text-secondary);
+  font-size: 13px;
 }
 
+.error {
+  flex-basis: 100%;
+  margin: 0;
+  color: var(--status-failed-fg);
+  font-size: 13px;
+  overflow-wrap: anywhere;
+}
+
+/* One compact row: the main action, a link when the file is added, or why it can't be used. */
 .actions {
   display: flex;
-  gap: 12px;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px 12px;
 }
 
-.index {
+.add,
+.view {
   display: inline-flex;
   align-items: center;
-  gap: 10px;
-  padding: 11px 22px;
-  border: 0;
+  gap: 6px;
+  height: 34px;
+  padding: 0 14px;
   border-radius: var(--radius-sm);
-  background: var(--indigo);
-  color: #fff;
+  font-size: 14px;
   font-weight: 600;
-  font-size: 15px;
+  transition:
+    background-color 0.15s,
+    border-color 0.15s;
 }
 
-.index[aria-disabled='true'] {
-  opacity: 0.6;
+.add {
+  border: 1px solid var(--primary);
+  background: var(--primary);
+  color: #fff;
+  box-shadow: var(--shadow);
 }
 
-.more {
-  display: grid;
-  place-items: center;
-  padding: 0 16px;
+.add:hover:not(:disabled) {
+  border-color: var(--primary-hover);
+  background: var(--primary-hover);
+}
+
+/* Not usable (added, busy, nothing to add): quiet, not a faded primary button. */
+.add:disabled {
+  border-color: var(--border);
+  background: var(--bg);
+  color: var(--text-secondary);
+  box-shadow: none;
+}
+
+.view {
   border: 1px solid var(--border);
-  border-radius: var(--radius-sm);
   background: var(--card);
+  color: var(--primary);
 }
 
-.more[aria-disabled='true'] {
-  opacity: 0.6;
+.view:hover {
+  border-color: var(--primary);
+  background: var(--primary-light);
+}
+
+.reason {
+  color: var(--text-secondary);
+  font-size: 13px;
+}
+
+.spin {
+  animation: spin 0.9s linear infinite;
+}
+
+@keyframes spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .spin {
+    animation: none;
+  }
 }

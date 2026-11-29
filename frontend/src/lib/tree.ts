@@ -98,3 +98,13 @@ export function findNode(root: TreeNode, path: string): TreeNode | null {
   }
   return null
 }
+
+/** The folders from `root` down to (not including) the node at `path`; empty if it isn't in the tree. */
+export function ancestorsOf(root: TreeNode, path: string): string[] {
+  if (root.path === path) return []
+  for (const child of root.children ?? []) {
+    const below = ancestorsOf(child, path)
+    if (child.path === path || below.length > 0) return [root.path, ...below]
+  }
+  return []
+}

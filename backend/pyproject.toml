@@ -27,6 +27,10 @@ dev = [
 [tool.setuptools.packages.find]
 where = ["src"]
 
+# Lets `fastapi dev` / `fastapi run` find the app without a path argument.
+[tool.fastapi]
+entrypoint = "localnest.main:app"
+
 [tool.ruff]
 target-version = "py315"
 line-length = 100

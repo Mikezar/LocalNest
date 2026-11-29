@@ -1,4 +1,5 @@
 import os
+from collections.abc import Iterator
 from datetime import UTC, datetime
 from pathlib import Path
 
@@ -29,35 +30,54 @@ def discover_filesystem(directory: Path, depth: int = 1) -> tuple[Node, ...]:
     nodes: list[Node] = []
 
     for item in sorted(directory.iterdir(), key=lambda p: p.name.casefold()):
-        if item.is_symlink() or item.is_junction():
-            continue
-
-        item_stat = item.stat()
-        modified_at: datetime = datetime.fromtimestamp(item_stat.st_mtime, UTC)
-
         try:
             if item.is_file() and is_file_supported(item):
-                nodes.append(
-                    DocumentFile(
-                        name=item.name,
-                        path=item,
-                        extension=item.suffix.lower(),
-                        modified_at=modified_at,
-                        size_bytes=item_stat.st_size,
-                    )
-                )
-            elif item.is_dir():
+                nodes.append(create_document_file(item))
+            elif item.is_dir() and is_directory_supported(item):
                 nodes.append(
                     Folder(
                         name=item.name,
                         path=item,
-                        modified_at=modified_at,
+                        modified_at=datetime.fromtimestamp(item.stat().st_mtime, UTC),
                         children=discover_filesystem(item, depth=depth - 1) if depth > 0 else (),
                     )
                 )
         except PermissionError:
             continue
     return tuple(nodes)
+
+
+def iter_supported_files(path: Path) -> Iterator[DocumentFile]:
+    """Yield every supported file at or below path, with no depth limit."""
+    if path.is_file():
+        if is_file_supported(path):
+            yield create_document_file(path)
+        return
+
+    try:
+        items = list(path.iterdir())
+    except PermissionError:
+        return
+
+    for item in items:
+        try:
+            if item.is_file() and is_file_supported(item):
+                yield create_document_file(item)
+            elif item.is_dir() and is_directory_supported(item):
+                yield from iter_supported_files(item)
+        except PermissionError:
+            continue
+
+
+def create_document_file(item: Path) -> DocumentFile:
+    item_stat = item.stat()
+    return DocumentFile(
+        name=item.name,
+        path=item,
+        extension=item.suffix.lower(),
+        modified_at=datetime.fromtimestamp(item_stat.st_mtime, UTC),
+        size_bytes=item_stat.st_size,
+    )
 
 
 def is_directory_supported(directory: Path) -> bool:

@@ -19,6 +19,16 @@
   --muted: #9aa3ad;
   --success: #22c55e;
   --danger: #dc2626;
+  --status-done-bg: #dcfce7;
+  --status-done-fg: #166534;
+  --status-failed-bg: #fee2e2;
+  --status-failed-fg: #991b1b;
+  --status-active-bg: #e0e7ff;
+  --status-active-fg: #3730a3;
+  --status-warning-bg: #fef3c7;
+  --status-warning-fg: #92400e;
+  --status-idle-bg: #f1f5f9;
+  --status-idle-fg: #475569;
   --radius: 12px;
   --radius-sm: 8px;
   --shadow: 0 1px 2px rgb(16 24 40 / 6%);

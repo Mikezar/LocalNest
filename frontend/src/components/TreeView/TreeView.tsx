@@ -4,7 +4,10 @@ import { useMemo, useRef, useState, type KeyboardEvent } from 'react'
 import { formatBytes } from '../../lib/format'
 import { matchRange } from '../../lib/search'
 import { flattenVisible, summarizeFolders, type TreeNode } from '../../lib/tree'
+import type { DocumentStatus } from '../../api/types'
 import { FileIcon } from '../FileIcon/FileIcon'
+import { DOCUMENT_STATUS_LABELS } from '../../lib/documents'
+import { DocumentStatusMark } from '../StatusBadge/StatusBadge'
 import styles from './TreeView.module.css'
 
 interface TreeViewProps {
@@ -17,6 +20,8 @@ interface TreeViewProps {
   initialExpanded?: ReadonlySet<string>
   /** Tree to compute folder totals from, so a filtered tree still shows full sizes. */
   summarySource?: TreeNode
+  /** The status of a file that is already added, to mark it in the tree. */
+  documentStatus?(path: string): DocumentStatus | null
 }
 
 function Highlighted({ text, query }: { text: string; query: string }) {
@@ -41,6 +46,7 @@ export function TreeView({
   query = '',
   initialExpanded,
   summarySource = root,
+  documentStatus,
 }: TreeViewProps) {
   const [expanded, setExpanded] = useState<ReadonlySet<string>>(
     () => initialExpanded ?? new Set([root.path]),
@@ -100,12 +106,13 @@ export function TreeView({
   }
 
   return (
-    <div ref={containerRef} role="tree" aria-label="Library" className={styles.tree}>
+    <div ref={containerRef} role="tree" aria-label="Files" className={styles.tree}>
       {rows.map(({ node, depth }, index) => {
         const isFolder = node.kind === 'folder'
         const isOpen = expanded.has(node.path)
         const summary = isFolder ? summaries.get(node.path) : undefined
         const isEmpty = summary?.documents === 0
+        const status = isFolder ? null : (documentStatus?.(node.path) ?? null)
 
         const meta = summary
           ? summary.documents === 0
@@ -146,12 +153,17 @@ export function TreeView({
                 {isOpen ? <ChevronDown size={18} /> : <ChevronRight size={18} />}
               </button>
             ) : (
-              <span className={styles.chevronSpacer} />
+              // Files have no chevron; the slot holds the status mark so marks line up.
+              <span className={styles.chevronSpacer}>
+                {status && <DocumentStatusMark status={status} labelElsewhere />}
+              </span>
             )}
             <FileIcon node={node} />
             <span className={styles.name}>
               <Highlighted text={node.name} query={query} />
             </span>
+            {/* Spoken after the name ("a.pdf, Added"), while the icon sits on the left. */}
+            {status && <span className={styles.srOnly}>, {DOCUMENT_STATUS_LABELS[status]}</span>}
             <span className={styles.meta}>{meta}</span>
           </div>
         )

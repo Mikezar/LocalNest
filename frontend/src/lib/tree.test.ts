@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
 
 import {
+  ancestorsOf,
   buildRoot,
   countDocuments,
   countFolders,
@@ -10,7 +11,7 @@ import {
   summarizeFolders,
   totalSize,
 } from './tree'
-import { arch, empty, notes, rootPath, scanResult } from '../test/fixtures'
+import { arch, dist, empty, notes, rootPath, sMd, scanResult } from '../test/fixtures'
 
 const root = buildRoot(rootPath, scanResult)
 
@@ -93,5 +94,18 @@ describe('findNode', () => {
 
   it('returns null for a missing path', () => {
     expect(findNode(root, 'C:/Docs/Knowledge/gone.md')).toBeNull()
+  })
+})
+
+describe('ancestorsOf', () => {
+  const root = buildRoot(rootPath, scanResult)
+
+  it('lists the folders from the root down to a nested node', () => {
+    expect(ancestorsOf(root, sMd.path)).toEqual([rootPath, arch.path, dist.path])
+  })
+
+  it('is empty for the root itself and for paths outside the tree', () => {
+    expect(ancestorsOf(root, rootPath)).toEqual([])
+    expect(ancestorsOf(root, 'D:/elsewhere')).toEqual([])
   })
 })

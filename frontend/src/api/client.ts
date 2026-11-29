@@ -1,4 +1,10 @@
-import type { FileSystemNode, HealthResponse } from './types'
+import type {
+  AddToIndexResponse,
+  FileSystemNode,
+  HealthResponse,
+  IndexedDocument,
+  Job,
+} from './types'
 
 const API_BASE = '/api'
 
@@ -21,10 +27,10 @@ export class ApiError extends Error {
   }
 }
 
-async function request<T>(url: string): Promise<T> {
+async function request<T>(url: string, init?: RequestInit): Promise<T> {
   let response: Response
   try {
-    response = await fetch(url)
+    response = init ? await fetch(url, init) : await fetch(url)
   } catch {
     throw new ApiError(0, 'Backend unreachable')
   }
@@ -72,4 +78,19 @@ export function scanDirectory(path: string): Promise<FileSystemNode[]> {
 /** One level under `path`, for the folder picker (which keeps only the folders). */
 export function listDirectory(path: string): Promise<FileSystemNode[]> {
   return request(`${API_BASE}/directories/${encodeURIComponent(path)}?depth=${PICKER_DEPTH}`)
+}
+
+/** Queues a job that registers the file, or every supported file under the folder. */
+export function addToIndex(path: string): Promise<AddToIndexResponse> {
+  return request(`${API_BASE}/directories/${encodeURIComponent(path)}`, { method: 'POST' })
+}
+
+/** All jobs, newest first. */
+export function getJobs(): Promise<Job[]> {
+  return request(`${API_BASE}/jobs`)
+}
+
+/** Every added file, whatever its status. */
+export function getDocuments(): Promise<IndexedDocument[]> {
+  return request(`${API_BASE}/documents`)
 }

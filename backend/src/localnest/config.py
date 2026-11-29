@@ -23,6 +23,8 @@ class Settings(BaseSettings):
     description: str = "Local-first Knowledge and Retrieval Platform"
     environment: str = "development"
     data_dir: Path = Field(default_factory=default_data_dir)
+    worker_enabled: bool = True
+    worker_poll_interval: float = 5.0
 
     @property
     def database_path(self) -> Path:

@@ -1,11 +1,14 @@
 from logging.config import fileConfig
+from typing import Literal
 
 from alembic import context
+from alembic.autogenerate.api import AutogenContext
 from sqlalchemy import engine_from_config, pool
 
 import localnest.db.models  # noqa: F401  # registers the tables on Base.metadata
 from localnest.config import Settings
 from localnest.db.base import Base
+from localnest.db.types import UtcDateTime
 
 # this is the Alembic Config object, which provides
 # access to the values within the .ini file in use.
@@ -27,6 +30,15 @@ if config.config_file_name is not None:
 # from myapp import mymodel
 # target_metadata = mymodel.Base.metadata
 target_metadata = Base.metadata
+
+
+def render_item(type_: str, obj: object, autogen_context: AutogenContext) -> str | Literal[False]:
+    # UtcDateTime only converts values in Python; in the database it is a plain DATETIME.
+    # Render it as sa.DateTime() so migrations don't depend on (or need to import) app code.
+    if type_ == "type" and isinstance(obj, UtcDateTime):
+        return "sa.DateTime()"
+    return False
+
 
 # other values from the config, defined by the needs of env.py,
 # can be acquired:
@@ -50,6 +62,7 @@ def run_migrations_offline() -> None:
     context.configure(
         url=url,
         render_as_batch=True,
+        render_item=render_item,
         target_metadata=target_metadata,
         literal_binds=True,
         dialect_opts={"paramstyle": "named"},
@@ -74,7 +87,10 @@ def run_migrations_online() -> None:
 
     with connectable.connect() as connection:
         context.configure(
-            connection=connection, target_metadata=target_metadata, render_as_batch=True
+            connection=connection,
+            target_metadata=target_metadata,
+            render_as_batch=True,
+            render_item=render_item,
         )
 
         with context.begin_transaction():

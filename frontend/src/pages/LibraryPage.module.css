@@ -1,14 +1,57 @@
+/* Fill the workspace exactly, so long trees and tables scroll inside their own panes. */
 .page {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.title {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin: 0;
+  font-size: 26px;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+}
+
+/* Summary and search stay visible while the tree scrolls under them. */
+.treeHeader {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  background: var(--card);
+}
+
+/* Scan totals, quietly above the tree they describe. */
+.summary {
+  margin: 0;
+  padding: 14px 16px 0;
+  color: var(--text-secondary);
+  font-size: 13px;
+}
+
+.panel {
+  flex: 1;
+  min-height: 0;
   display: flex;
   flex-direction: column;
   gap: 20px;
-  min-height: 100%;
+}
+
+/* `display: flex` above would otherwise override the hidden attribute. */
+.panel[hidden] {
+  display: none;
 }
 
 .panes {
   flex: 1;
   display: grid;
   grid-template-columns: minmax(0, 1.4fr) minmax(320px, 1fr);
+  /* One row as tall as the space left, not as tall as the tree. */
+  grid-template-rows: minmax(0, 1fr);
   gap: 16px;
   min-height: 420px;
 }
@@ -23,7 +66,13 @@
 }
 
 @media (max-width: 1100px) {
+  /* Stacked panes: each keeps its own scroll, the page scrolls between them. */
   .panes {
     grid-template-columns: 1fr;
+    grid-template-rows: none;
+  }
+
+  .pane {
+    max-height: 70vh;
   }
 }
