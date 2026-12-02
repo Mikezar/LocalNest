@@ -42,7 +42,7 @@ interface DetailsPaneProps {
   /** A request to add this path is being sent. */
   submitting?: boolean
   onAddToIndex?(node: TreeNode): void
-  /** Opens the Library tab at this file's entry. */
+  /** Opens the Added tab at this file's entry. */
   onShowInIndex?(document: IndexedDocument): void
 }
 
@@ -171,7 +171,7 @@ function IndexActions({
       </button>
       {fileAdded && onShowInIndex && (
         <button type="button" className={styles.view} onClick={onShowInIndex}>
-          View in Library
+          View in Added files
           <ArrowRight size={15} aria-hidden="true" />
         </button>
       )}

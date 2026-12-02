@@ -1,8 +1,11 @@
 import type {
   AddToIndexResponse,
+  CreateIndexRequest,
+  EmbeddingModel,
   FileSystemNode,
   HealthResponse,
   IndexedDocument,
+  IndexSetup,
   Job,
 } from './types'
 
@@ -39,6 +42,8 @@ async function request<T>(url: string, init?: RequestInit): Promise<T> {
     throw new ApiError(response.status, await errorDetail(response))
   }
 
+  // 204 No Content (e.g. DELETE) has no body to parse.
+  if (response.status === 204) return undefined as T
   return (await response.json()) as T
 }
 
@@ -93,4 +98,26 @@ export function getJobs(): Promise<Job[]> {
 /** Every added file, whatever its status. */
 export function getDocuments(): Promise<IndexedDocument[]> {
   return request(`${API_BASE}/documents`)
+}
+
+/** The embedding models the backend supports; new indexes must use one of these. */
+export function getModels(): Promise<EmbeddingModel[]> {
+  return request(`${API_BASE}/models`)
+}
+
+/** All index setups, newest first. */
+export function getIndexes(): Promise<IndexSetup[]> {
+  return request(`${API_BASE}/indexes`)
+}
+
+export function createIndex(body: CreateIndexRequest): Promise<IndexSetup> {
+  return request(`${API_BASE}/indexes`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(body),
+  })
+}
+
+export function deleteIndex(id: string): Promise<void> {
+  return request(`${API_BASE}/indexes/${encodeURIComponent(id)}`, { method: 'DELETE' })
 }

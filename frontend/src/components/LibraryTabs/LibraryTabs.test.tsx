@@ -6,39 +6,39 @@ import { LibraryTabs } from './LibraryTabs'
 
 describe('LibraryTabs', () => {
   it('marks the active tab', () => {
-    render(<LibraryTabs active="browse" onChange={vi.fn()} activeJobs={0} />)
+    render(<LibraryTabs active="browse" onChange={vi.fn()} addedCount={null} />)
     expect(screen.getByRole('tab', { name: 'Browse files' })).toHaveAttribute(
       'aria-selected',
       'true',
     )
-    expect(screen.getByRole('tab', { name: 'Jobs' })).toHaveAttribute('aria-selected', 'false')
+    expect(screen.getByRole('tab', { name: 'Added' })).toHaveAttribute('aria-selected', 'false')
   })
 
   it('switches tabs on click', async () => {
     const user = userEvent.setup()
     const onChange = vi.fn()
-    render(<LibraryTabs active="browse" onChange={onChange} activeJobs={0} />)
-    await user.click(screen.getByRole('tab', { name: 'Jobs' }))
-    expect(onChange).toHaveBeenCalledWith('jobs')
+    render(<LibraryTabs active="browse" onChange={onChange} addedCount={null} />)
+    await user.click(screen.getByRole('tab', { name: 'Added' }))
+    expect(onChange).toHaveBeenCalledWith('documents')
   })
 
   it('moves between tabs with the arrow keys', async () => {
     const user = userEvent.setup()
     const onChange = vi.fn()
-    render(<LibraryTabs active="browse" onChange={onChange} activeJobs={0} />)
+    render(<LibraryTabs active="browse" onChange={onChange} addedCount={null} />)
     await user.click(screen.getByRole('tab', { name: 'Browse files' }))
     onChange.mockClear()
     await user.keyboard('{ArrowRight}')
     expect(onChange).toHaveBeenLastCalledWith('documents')
-    expect(screen.getByRole('tab', { name: 'Library' })).toHaveFocus()
-    await user.keyboard('{End}')
-    expect(onChange).toHaveBeenLastCalledWith('jobs')
-    await user.keyboard('{ArrowRight}')
+    expect(screen.getByRole('tab', { name: 'Added' })).toHaveFocus()
+    await user.keyboard('{Home}')
     expect(onChange).toHaveBeenLastCalledWith('browse')
+    await user.keyboard('{ArrowLeft}')
+    expect(onChange).toHaveBeenLastCalledWith('documents')
   })
 
-  it('counts jobs in progress', () => {
-    render(<LibraryTabs active="browse" onChange={vi.fn()} activeJobs={2} />)
-    expect(screen.getByRole('tab', { name: 'Jobs, 2 in progress' })).toBeInTheDocument()
+  it('counts the added files once they are known', () => {
+    render(<LibraryTabs active="browse" onChange={vi.fn()} addedCount={214} />)
+    expect(screen.getByRole('tab', { name: 'Added, 214 files' })).toBeInTheDocument()
   })
 })

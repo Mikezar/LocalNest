@@ -57,8 +57,8 @@ export function JobsPanel() {
             Jobs
           </h2>
           <p className={styles.subtitle}>
-            Progress of the files and folders you add.
-            {active > 0 && ` ${active} in progress.`}
+            Progress of the files and folders you add
+            {active > 0 && ` · ${active} in progress`}
           </p>
         </div>
         <button type="button" className={styles.button} onClick={() => void jobs.refetch()}>

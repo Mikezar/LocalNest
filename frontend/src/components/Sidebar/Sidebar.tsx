@@ -1,28 +1,35 @@
 import {
-  FlaskConical,
-  Folder,
+  ChartColumn,
+  Columns2,
+  Files,
   HardDrive,
   Info,
+  Layers,
   PanelLeftClose,
   PanelLeftOpen,
-  Search,
   Settings,
   type LucideIcon,
 } from 'lucide-react'
+import type { MouseEvent } from 'react'
 
+import type { Page } from '../../lib/pages'
 import { StatusCard } from '../StatusCard/StatusCard'
 import styles from './Sidebar.module.css'
 
 interface NavItem {
   label: string
   icon: LucideIcon
-  active?: boolean
+  /** The page it opens; items without one are coming soon. */
+  page?: Page
+  /** Its place in the lab workflow. */
+  step?: number
 }
 
-const PRIMARY: NavItem[] = [
-  { label: 'Storage', icon: Folder, active: true },
-  { label: 'Search', icon: Search },
-  { label: 'Lab', icon: FlaskConical },
+const WORKFLOW: NavItem[] = [
+  { label: 'Corpus', icon: Files, page: 'corpus', step: 1 },
+  { label: 'Indexes', icon: Layers, page: 'indexes', step: 2 },
+  { label: 'Compare', icon: Columns2, step: 3 },
+  { label: 'Evaluate', icon: ChartColumn, step: 4 },
 ]
 
 const SECONDARY: NavItem[] = [
@@ -30,27 +37,52 @@ const SECONDARY: NavItem[] = [
   { label: 'About', icon: Info },
 ]
 
-function NavLink({ label, icon: Icon, active, collapsed }: NavItem & { collapsed: boolean }) {
+interface NavLinkProps {
+  item: NavItem
+  current: Page
+  collapsed: boolean
+  onNavigate?(page: Page): void
+}
+
+function NavLink({ item, current, collapsed, onNavigate }: NavLinkProps) {
+  const { label, icon: Icon, page, step } = item
   // Collapsed, the label is hidden visually but stays the link's accessible name.
   const content = (
     <>
       <Icon size={20} aria-hidden="true" />
       <span className={styles.label}>{label}</span>
+      {step !== undefined && (
+        <span className={styles.step} aria-hidden="true">
+          {step}
+        </span>
+      )}
     </>
   )
-  if (active) {
+
+  if (!page) {
     return (
-      <a href="#" className={styles.link} aria-current="page" title={collapsed ? label : undefined}>
+      <a
+        role="link"
+        className={styles.link}
+        aria-disabled="true"
+        title={collapsed ? `${label} (coming soon)` : 'Coming soon'}
+      >
         {content}
       </a>
     )
   }
+
+  const open = (event: MouseEvent) => {
+    event.preventDefault()
+    onNavigate?.(page)
+  }
   return (
     <a
-      role="link"
+      href={`#${page}`}
       className={styles.link}
-      aria-disabled="true"
-      title={collapsed ? `${label} (coming soon)` : 'Coming soon'}
+      aria-current={page === current ? 'page' : undefined}
+      title={collapsed ? label : undefined}
+      onClick={open}
     >
       {content}
     </a>
@@ -58,11 +90,18 @@ function NavLink({ label, icon: Icon, active, collapsed }: NavItem & { collapsed
 }
 
 interface SidebarProps {
+  current?: Page
+  onNavigate?(page: Page): void
   collapsed?: boolean
   onToggle?(): void
 }
 
-export function Sidebar({ collapsed = false, onToggle }: SidebarProps) {
+export function Sidebar({
+  current = 'corpus',
+  onNavigate,
+  collapsed = false,
+  onToggle,
+}: SidebarProps) {
   const ToggleIcon = collapsed ? PanelLeftOpen : PanelLeftClose
   const toggleLabel = collapsed ? 'Expand sidebar' : 'Collapse sidebar'
 
@@ -72,7 +111,7 @@ export function Sidebar({ collapsed = false, onToggle }: SidebarProps) {
         <HardDrive size={36} className={styles.logo} aria-hidden="true" />
         <div className={styles.brandText}>
           <div className={styles.name}>LocalNest</div>
-          <div className={styles.tagline}>Your local knowledge hub</div>
+          <div className={styles.tagline}>Your local search lab</div>
         </div>
         {onToggle && (
           <button
@@ -89,12 +128,18 @@ export function Sidebar({ collapsed = false, onToggle }: SidebarProps) {
       </div>
 
       <nav className={styles.nav} aria-label="Main">
-        {PRIMARY.map((item) => (
-          <NavLink key={item.label} {...item} collapsed={collapsed} />
+        {WORKFLOW.map((item) => (
+          <NavLink
+            key={item.label}
+            item={item}
+            current={current}
+            collapsed={collapsed}
+            onNavigate={onNavigate}
+          />
         ))}
         <hr className={styles.divider} />
         {SECONDARY.map((item) => (
-          <NavLink key={item.label} {...item} collapsed={collapsed} />
+          <NavLink key={item.label} item={item} current={current} collapsed={collapsed} />
         ))}
       </nav>
 

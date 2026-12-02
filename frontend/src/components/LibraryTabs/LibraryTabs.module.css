@@ -32,8 +32,8 @@
   min-width: 20px;
   padding: 1px 6px;
   border-radius: 999px;
-  background: var(--status-active-bg);
-  color: var(--status-active-fg);
+  background: var(--status-idle-bg);
+  color: var(--status-idle-fg);
   font-size: 12px;
   font-weight: 700;
   text-align: center;

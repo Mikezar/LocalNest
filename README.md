@@ -1,12 +1,17 @@
 # LocalNest
 
-LocalNest vectorizes the documents on your own disks and lets you search them with hybrid search, combining keyword and semantic retrieval, all on your machine. You browse your files and add the ones you want; LocalNest indexes them for search, and your files never leave your computer.
+LocalNest is a local search lab. You build a corpus from the documents on your own disks, index it several ways (different embedding models and chunk sizes), and measure which search works best on your own documents: keyword, semantic or hybrid. Everything runs on your machine, and your files never leave your computer.
 
 ## Main idea
 
-**Index. Search. Experiment.** LocalNest turns the documents scattered across your disks (PDF, Word, Markdown, text) into a vector index on your own computer, and searches it with hybrid search: keyword and semantic retrieval combined. No cloud account, no paid AI API, nothing uploaded.
+**Collect. Index. Compare.** Rather than assuming one search setup is best, LocalNest lets you test it on your own data:
 
-The second half of the idea is the **Retrieval Lab**: rather than assuming semantic or hybrid search is better, you compare keyword, semantic and hybrid search on a labeled set of your own queries and measure the difference.
+- **Corpus**: browse your disks and add the documents you want (PDF, Word, Markdown, text).
+- **Indexes**: create several setups of the same corpus, each with its own embedding model and chunk size.
+- **Compare**: run the same query against several indexes with keyword, semantic or hybrid search, side by side.
+- **Evaluate**: label which results are relevant for a set of queries, and score every index with Precision@K, Recall@K, MRR and nDCG.
+
+No cloud account, no paid AI API, nothing uploaded.
 
 **Principles**
 
@@ -19,19 +24,19 @@ The second half of the idea is the **Retrieval Lab**: rather than assuming seman
 
 ```mermaid
 flowchart TB
-    ui["React UI, in your browser<br/>Storage, Search, Lab, Settings"]
+    ui["React UI, in your browser<br/>Corpus, Indexes, Compare, Evaluate"]
 
     subgraph backend["LocalNest backend: FastAPI, one process"]
-        api["API<br/>browse, index, jobs, search, lab"]
-        worker["Background worker<br/>parse with Docling, chunk, embed"]
-        search["Search engine<br/>keyword (FTS5) + semantic (Qdrant)"]
-        lab["Retrieval Lab<br/>Precision@K, Recall@K, MRR, nDCG"]
+        api["API<br/>corpus, indexes, jobs, search, evaluation"]
+        worker["Background worker<br/>per index: parse with Docling, chunk, embed"]
+        search["Search engine<br/>keyword (FTS5) + semantic (Qdrant), per index"]
+        lab["Evaluation<br/>Precision@K, Recall@K, MRR, nDCG"]
     end
 
     subgraph disk["On your disk"]
         files[("Your files<br/>read only")]
         sqlite[("SQLite<br/>source of truth")]
-        qdrant[("Qdrant<br/>embeddings")]
+        qdrant[("Qdrant<br/>one collection per index")]
         models[("Models<br/>cached weights")]
     end
 
@@ -48,18 +53,18 @@ flowchart TB
     search --> qdrant
 ```
 
-Everything runs on your machine: the browser talks to one FastAPI process, its worker reads your files once to index them, and search reads only from SQLite and Qdrant.
+Everything runs on your machine: the browser talks to one FastAPI process, its worker reads your files and processes them once for every index, and search reads only from SQLite and Qdrant.
 
 **Where data lives** (all under `%LOCALAPPDATA%\LocalNest` by default):
 
 - **Your files**: read only, never changed.
-- **SQLite** (`localnest.db`): documents, jobs, extracted text and chunks. This is the source of truth.
-- **Qdrant** (`vectors/`): the embeddings. It can always be rebuilt from SQLite.
+- **SQLite** (`localnest.db`): the corpus, index setups, jobs, chunks per index, query sets and labels. This is the source of truth.
+- **Qdrant** (`vectors/`): the embeddings, one collection per index. It can always be rebuilt from SQLite.
 - **Models** (`models/`): downloaded model weights, kept out of Git.
 
 ## Run locally
 
-You need Python 3.15 or later and Node.js. Clone the repo, then start the backend and the frontend in two terminals.
+You need Python 3.14 or later and Node.js. Clone the repo, then start the backend and the frontend in two terminals.
 
 **Backend** (first terminal)
 
@@ -95,4 +100,4 @@ Open http://localhost:5173. The database is created and kept up to date automati
 
 ## Roadmap
 
-![LocalNest roadmap: 1 Foundation and 2 Library Explorer are done; 3a Catalog and sync is in progress; next come 3b Processing and vectors, 4 Search Engine, Release v0.1, 5 Custom models, 6 Retrieval Lab (v0.2) and 7 C# Lab SDK](docs/images/roadmap.png)
+![LocalNest roadmap: 1 Foundation and 2 Library Explorer are done; 3a Corpus: catalog and sync is in progress; next come 3b Index setups, 4 Indexing, 5 Search and compare, 6 Evaluation, Release v0.1, 7 More models and 8 C# Lab SDK](docs/images/roadmap.png)

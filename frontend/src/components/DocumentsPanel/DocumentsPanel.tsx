@@ -56,11 +56,10 @@ export function DocumentsPanel({ highlightId = null }: DocumentsPanelProps) {
       <header className={styles.header}>
         <div>
           <h2 id="documents-title" className={styles.title}>
-            Library
+            Added files
           </h2>
           <p className={styles.subtitle}>
-            Every file you have added and where it stands in the knowledge index: added, indexed,
-            changed, failed or missing.
+            Corpus contains all added documents that are used for building indexes.
           </p>
         </div>
         <button type="button" className={styles.button} onClick={() => void documents.refetch()}>

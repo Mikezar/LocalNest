@@ -3,6 +3,7 @@ import logging
 import uuid
 from pathlib import Path
 
+from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from localnest.db.models import Job, JobKind, JobStatus
@@ -16,7 +17,7 @@ logger = logging.getLogger(__name__)
 
 
 def get_jobs(session: Session) -> list[Job]:
-    return session.query(Job).order_by(Job.created_at.desc()).all()
+    return list(session.scalars(select(Job).order_by(Job.created_at.desc())))
 
 
 def get_job(session: Session, job_id: uuid.UUID) -> Job | None:

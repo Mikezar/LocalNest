@@ -1,4 +1,4 @@
-import { FolderTree, Library, ListChecks, type LucideIcon } from 'lucide-react'
+import { CircleCheck, FolderTree, type LucideIcon } from 'lucide-react'
 import { useRef, type KeyboardEvent } from 'react'
 
 import styles from './LibraryTabs.module.css'
@@ -6,18 +6,17 @@ import { panelId, tabId, type LibraryTab } from './tabs'
 
 const TABS: { id: LibraryTab; label: string; icon: LucideIcon }[] = [
   { id: 'browse', label: 'Browse files', icon: FolderTree },
-  { id: 'documents', label: 'Library', icon: Library },
-  { id: 'jobs', label: 'Jobs', icon: ListChecks },
+  { id: 'documents', label: 'Added', icon: CircleCheck },
 ]
 
 interface LibraryTabsProps {
   active: LibraryTab
   onChange(tab: LibraryTab): void
-  /** Jobs still queued or running, shown as a count on the Jobs tab. */
-  activeJobs: number
+  /** How many files are added, shown on the Added tab once known. */
+  addedCount: number | null
 }
 
-export function LibraryTabs({ active, onChange, activeJobs }: LibraryTabsProps) {
+export function LibraryTabs({ active, onChange, addedCount }: LibraryTabsProps) {
   const refs = useRef<(HTMLButtonElement | null)[]>([])
 
   const onKeyDown = (event: KeyboardEvent, index: number) => {
@@ -38,7 +37,7 @@ export function LibraryTabs({ active, onChange, activeJobs }: LibraryTabsProps) 
   }
 
   return (
-    <div role="tablist" aria-label="Storage views" className={styles.tabs}>
+    <div role="tablist" aria-label="Corpus views" className={styles.tabs}>
       {TABS.map(({ id, label, icon: Icon }, index) => (
         <button
           key={id}
@@ -51,7 +50,7 @@ export function LibraryTabs({ active, onChange, activeJobs }: LibraryTabsProps) 
           aria-controls={panelId(id)}
           aria-selected={id === active}
           aria-label={
-            id === 'jobs' && activeJobs > 0 ? `${label}, ${activeJobs} in progress` : undefined
+            id === 'documents' && addedCount !== null ? `${label}, ${addedCount} files` : undefined
           }
           tabIndex={id === active ? 0 : -1}
           className={styles.tab}
@@ -60,9 +59,9 @@ export function LibraryTabs({ active, onChange, activeJobs }: LibraryTabsProps) 
         >
           <Icon size={18} aria-hidden="true" />
           {label}
-          {id === 'jobs' && activeJobs > 0 && (
+          {id === 'documents' && addedCount !== null && (
             <span className={styles.count} aria-hidden="true">
-              {activeJobs}
+              {addedCount}
             </span>
           )}
         </button>

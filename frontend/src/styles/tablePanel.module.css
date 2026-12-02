@@ -1,4 +1,4 @@
-/* Shared by the Library and Jobs tabs: a card with a header and a table. */
+/* Shared by the Corpus, Indexes and Jobs tabs: a card with a header and a table. */
 
 .panel {
   display: flex;
@@ -79,7 +79,7 @@
   background: var(--bg);
 }
 
-/* The row the user came to see, e.g. via "View in Library". */
+/* The row the user came to see, e.g. via "View in Added files". */
 .table tbody tr[data-highlighted='true'] {
   background: var(--primary-light);
 }

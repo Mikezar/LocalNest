@@ -8,6 +8,7 @@ from localnest.config import Settings
 from localnest.db.engine import create_db_engine, create_session_factory
 from localnest.db.migrations import upgrade_to_head
 from localnest.documents import router as documents_router
+from localnest.indexes import router as indexes_router
 from localnest.jobs import router as jobs_router
 from localnest.jobs.worker import JobWorker
 from localnest.schemas import HealthResponse
@@ -68,3 +69,4 @@ def read_health() -> HealthResponse:
 
 app.include_router(documents_router.router)
 app.include_router(jobs_router.router)
+app.include_router(indexes_router.router)

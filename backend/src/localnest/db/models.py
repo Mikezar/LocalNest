@@ -128,3 +128,14 @@ class DocumentTask(Base):
     error: Mapped[str | None] = mapped_column(String)
     job: Mapped[Job] = relationship("Job", back_populates="tasks")
     document: Mapped[Document] = relationship("Document", back_populates="tasks")
+
+
+class Index(Base):
+    __tablename__ = "indexes"
+
+    id: Mapped[uuid.UUID] = mapped_column(Uuid, primary_key=True, default=uuid.uuid4)
+    name: Mapped[str] = mapped_column(String, nullable=False, unique=True)
+    embedding_model: Mapped[str] = mapped_column(String, nullable=False)
+    chunk_max_tokens: Mapped[int] = mapped_column(Integer, nullable=False)
+    dimension: Mapped[int] = mapped_column(Integer, nullable=False)
+    created_at: Mapped[datetime] = mapped_column(UtcDateTime, nullable=False, default=utc_now)
