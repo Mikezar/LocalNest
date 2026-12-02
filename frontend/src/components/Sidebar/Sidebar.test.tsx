@@ -11,12 +11,24 @@ vi.mock('../../api/client', async (importOriginal) => ({
 }))
 
 describe('Sidebar', () => {
-  it('marks Storage as the current page', () => {
-    renderWithProviders(<Sidebar />)
-    expect(screen.getByRole('link', { name: 'Storage' })).toHaveAttribute('aria-current', 'page')
+  it('lists the lab workflow in order and marks the current page', () => {
+    renderWithProviders(<Sidebar current="indexes" />)
+    const names = screen.getAllByRole('link').map((link) => link.textContent)
+    expect(names.slice(0, 4)).toEqual(['Corpus1', 'Indexes2', 'Compare3', 'Evaluate4'])
+    expect(screen.getByRole('link', { name: 'Indexes' })).toHaveAttribute('aria-current', 'page')
+    expect(screen.getByRole('link', { name: 'Corpus' })).not.toHaveAttribute('aria-current')
   })
 
-  it.each(['Search', 'Lab', 'Settings', 'About'])('shows %s as coming soon', (label) => {
+  it('opens a page without following the link', async () => {
+    const user = userEvent.setup()
+    const onNavigate = vi.fn()
+    renderWithProviders(<Sidebar onNavigate={onNavigate} />)
+    await user.click(screen.getByRole('link', { name: 'Indexes' }))
+    expect(onNavigate).toHaveBeenCalledWith('indexes')
+    expect(window.location.hash).toBe('')
+  })
+
+  it.each(['Compare', 'Evaluate', 'Settings', 'About'])('shows %s as coming soon', (label) => {
     renderWithProviders(<Sidebar />)
     const item = screen.getByRole('link', { name: label })
     expect(item).toHaveAttribute('aria-disabled', 'true')
@@ -41,10 +53,10 @@ describe('Sidebar collapsing', () => {
       'aria-expanded',
       'false',
     )
-    expect(screen.getByRole('link', { name: 'Storage' })).toHaveAttribute('title', 'Storage')
-    expect(screen.getByRole('link', { name: 'Search' })).toHaveAttribute(
+    expect(screen.getByRole('link', { name: 'Corpus' })).toHaveAttribute('title', 'Corpus')
+    expect(screen.getByRole('link', { name: 'Compare' })).toHaveAttribute(
       'title',
-      'Search (coming soon)',
+      'Compare (coming soon)',
     )
   })
 

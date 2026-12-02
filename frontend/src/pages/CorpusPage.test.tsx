@@ -2,7 +2,7 @@ import { screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
-import { LibraryPage, SCANNED_KEY, TAB_KEY } from './LibraryPage'
+import { CorpusPage, SCANNED_KEY, TAB_KEY } from './CorpusPage'
 import {
   addToIndex,
   ApiError,
@@ -25,7 +25,10 @@ vi.mock('../api/client', async (importOriginal) => ({
   addToIndex: vi.fn(),
 }))
 
+const onViewJobs = vi.fn()
+
 beforeEach(() => {
+  onViewJobs.mockReset()
   vi.mocked(scanDirectory).mockReset()
   vi.mocked(listDirectory).mockReset()
   vi.mocked(addToIndex).mockReset()
@@ -40,16 +43,16 @@ async function scan(path: string) {
   return user
 }
 
-describe('LibraryPage', () => {
+describe('CorpusPage', () => {
   it('asks for a source directory before the first scan', () => {
-    renderWithProviders(<LibraryPage />)
+    renderWithProviders(<CorpusPage onViewJobs={onViewJobs} />)
     expect(screen.getByText('Choose a source directory and press Scan')).toBeInTheDocument()
     expect(screen.getByRole('button', { name: 'Scan' })).toBeDisabled()
   })
 
   it('scans the typed path and shows the totals', async () => {
     vi.mocked(scanDirectory).mockResolvedValue(scanResult)
-    renderWithProviders(<LibraryPage />)
+    renderWithProviders(<CorpusPage onViewJobs={onViewJobs} />)
     await scan('C:/Docs/Knowledge')
     expect(scanDirectory).toHaveBeenCalledWith('C:/Docs/Knowledge')
     expect(await screen.findByTestId('scan-summary')).toHaveTextContent('3 documents · 3 folders')
@@ -57,14 +60,14 @@ describe('LibraryPage', () => {
 
   it('disables Scan while a scan is running', async () => {
     vi.mocked(scanDirectory).mockReturnValue(new Promise(() => {}))
-    renderWithProviders(<LibraryPage />)
+    renderWithProviders(<CorpusPage onViewJobs={onViewJobs} />)
     await scan('C:/Docs')
     expect(screen.getByRole('button', { name: 'Scan' })).toBeDisabled()
   })
 
   it('shows the API error and retries', async () => {
     vi.mocked(scanDirectory).mockRejectedValue(new ApiError(404, 'Directory not found'))
-    renderWithProviders(<LibraryPage />)
+    renderWithProviders(<CorpusPage onViewJobs={onViewJobs} />)
     const user = await scan('C:/nope')
     expect(await screen.findByText('Directory not found')).toBeInTheDocument()
     await user.click(screen.getByRole('button', { name: 'Retry' }))
@@ -73,14 +76,14 @@ describe('LibraryPage', () => {
 
   it('shows an unreachable backend instead of a blank page', async () => {
     vi.mocked(scanDirectory).mockRejectedValue(new ApiError(0, 'Backend unreachable'))
-    renderWithProviders(<LibraryPage />)
+    renderWithProviders(<CorpusPage onViewJobs={onViewJobs} />)
     await scan('C:/Docs')
     expect(await screen.findByText('Backend unreachable')).toBeInTheDocument()
   })
 
   it('remembers scanned folders in the recent list', async () => {
     vi.mocked(scanDirectory).mockResolvedValue(scanResult)
-    renderWithProviders(<LibraryPage />)
+    renderWithProviders(<CorpusPage onViewJobs={onViewJobs} />)
     const user = await scan('C:/Docs/Knowledge')
     await screen.findByTestId('scan-summary')
     await user.click(screen.getByRole('button', { name: 'Recent folders' }))
@@ -89,7 +92,7 @@ describe('LibraryPage', () => {
 
   it('refreshes the last scan', async () => {
     vi.mocked(scanDirectory).mockResolvedValue(scanResult)
-    renderWithProviders(<LibraryPage />)
+    renderWithProviders(<CorpusPage onViewJobs={onViewJobs} />)
     const user = await scan('C:/Docs/Knowledge')
     expect(await screen.findByTestId('scan-summary')).toHaveTextContent('3 documents')
     await user.click(screen.getByRole('button', { name: 'Refresh' }))
@@ -97,10 +100,10 @@ describe('LibraryPage', () => {
   })
 })
 
-describe('LibraryPage selection', () => {
+describe('CorpusPage selection', () => {
   it('shows details for the clicked file', async () => {
     vi.mocked(scanDirectory).mockResolvedValue(scanResult)
-    renderWithProviders(<LibraryPage />)
+    renderWithProviders(<CorpusPage onViewJobs={onViewJobs} />)
     const user = await scan('C:/Docs/Knowledge')
     await user.click(await screen.findByRole('treeitem', { name: /^notes\.txt/ }))
     expect(screen.getByRole('heading', { name: 'notes.txt' })).toBeInTheDocument()
@@ -108,14 +111,14 @@ describe('LibraryPage selection', () => {
   })
 })
 
-describe('LibraryPage folder picker', () => {
+describe('CorpusPage folder picker', () => {
   it('fills the source directory from the picker without scanning', async () => {
     vi.mocked(getDrives).mockResolvedValue([
       { name: 'C:/', path: 'C:/', kind: 'drive', modified_at: '' },
     ])
     vi.mocked(listDirectory).mockResolvedValue([])
     const user = userEvent.setup()
-    renderWithProviders(<LibraryPage />)
+    renderWithProviders(<CorpusPage onViewJobs={onViewJobs} />)
     await user.click(screen.getByRole('button', { name: 'Browse folders' }))
     await user.click(await screen.findByRole('button', { name: 'C:/' }))
     await screen.findByText('No subfolders')
@@ -126,10 +129,10 @@ describe('LibraryPage folder picker', () => {
   })
 })
 
-describe('LibraryPage review fixes', () => {
+describe('CorpusPage review fixes', () => {
   it('re-scans a folder that was scanned before', async () => {
     vi.mocked(scanDirectory).mockResolvedValue(scanResult)
-    renderWithProviders(<LibraryPage />)
+    renderWithProviders(<CorpusPage onViewJobs={onViewJobs} />)
     const user = await scan('C:/A')
     await screen.findByTestId('scan-summary')
     const input = screen.getByRole('textbox', { name: 'Source directory' })
@@ -145,7 +148,7 @@ describe('LibraryPage review fixes', () => {
   it('drops a selection that no longer exists after Refresh', async () => {
     vi.mocked(scanDirectory).mockResolvedValueOnce(scanResult)
     vi.mocked(scanDirectory).mockResolvedValueOnce(scanResult.filter((n) => n.name !== 'notes.txt'))
-    renderWithProviders(<LibraryPage />)
+    renderWithProviders(<CorpusPage onViewJobs={onViewJobs} />)
     const user = await scan('C:/Docs/Knowledge')
     await user.click(await screen.findByRole('treeitem', { name: /^notes\.txt/ }))
     expect(screen.getByRole('heading', { name: 'notes.txt' })).toBeInTheDocument()
@@ -157,7 +160,7 @@ describe('LibraryPage review fixes', () => {
     const [arch, empty, notes] = scanResult
     vi.mocked(scanDirectory).mockResolvedValueOnce(scanResult)
     vi.mocked(scanDirectory).mockResolvedValueOnce([arch, empty, { ...notes, size_bytes: 2048 }])
-    renderWithProviders(<LibraryPage />)
+    renderWithProviders(<CorpusPage onViewJobs={onViewJobs} />)
     const user = await scan('C:/Docs/Knowledge')
     await user.click(await screen.findByRole('treeitem', { name: /^notes\.txt/ }))
     await user.click(screen.getByRole('button', { name: 'Refresh' }))
@@ -165,10 +168,10 @@ describe('LibraryPage review fixes', () => {
   })
 })
 
-describe('LibraryPage search', () => {
+describe('CorpusPage search', () => {
   async function scanned() {
     vi.mocked(scanDirectory).mockResolvedValue(scanResult)
-    renderWithProviders(<LibraryPage />)
+    renderWithProviders(<CorpusPage onViewJobs={onViewJobs} />)
     const user = await scan('C:/Docs/Knowledge')
     await screen.findByRole('treeitem', { name: /^Arch/ })
     return { user, search: screen.getByRole('searchbox', { name: 'Search files and folders' }) }
@@ -180,7 +183,7 @@ describe('LibraryPage search', () => {
       .map((item) => item.querySelector('[class*="name"]')?.textContent)
 
   it('has no search box before a scan', () => {
-    renderWithProviders(<LibraryPage />)
+    renderWithProviders(<CorpusPage onViewJobs={onViewJobs} />)
     expect(screen.queryByRole('searchbox')).not.toBeInTheDocument()
   })
 
@@ -213,10 +216,10 @@ describe('LibraryPage search', () => {
   })
 })
 
-describe('LibraryPage adding files', () => {
+describe('CorpusPage adding files', () => {
   async function scannedAndSelected(name: RegExp) {
     vi.mocked(scanDirectory).mockResolvedValue(scanResult)
-    renderWithProviders(<LibraryPage />)
+    renderWithProviders(<CorpusPage onViewJobs={onViewJobs} />)
     const user = await scan('C:/Docs/Knowledge')
     await user.click(await screen.findByRole('treeitem', { name }))
     return user
@@ -257,19 +260,19 @@ describe('LibraryPage adding files', () => {
 
     expect(await screen.findByText('“notes.txt” was added.')).toBeInTheDocument()
     expect(await screen.findByRole('button', { name: 'Added' })).toBeDisabled()
-    expect(screen.getByRole('button', { name: 'View in Library' })).toBeEnabled()
+    expect(screen.getByRole('button', { name: 'View in Added files' })).toBeEnabled()
   })
 
-  it('opens the Library at an added file', async () => {
+  it('opens the Corpus at an added file', async () => {
     vi.mocked(getDocuments).mockResolvedValue([
       aDocument({ id: 'other', name: 'other.pdf', path_key: 'c:/docs/other.pdf' }),
       aDocument({ id: 'notes', name: 'notes.txt', path_key: 'c:/docs/knowledge/notes.txt' }),
     ])
     const user = await scannedAndSelected(/^notes\.txt/)
 
-    await user.click(await screen.findByRole('button', { name: 'View in Library' }))
+    await user.click(await screen.findByRole('button', { name: 'View in Added files' }))
 
-    expect(screen.getByRole('tab', { name: 'Library' })).toHaveAttribute('aria-selected', 'true')
+    expect(screen.getByRole('tab', { name: /^Added/ })).toHaveAttribute('aria-selected', 'true')
     const row = await screen.findByRole('row', { current: true })
     expect(row).toHaveTextContent('notes.txt')
     expect(row).toHaveFocus()
@@ -314,53 +317,52 @@ describe('LibraryPage adding files', () => {
     ])
     await user.click(screen.getByRole('button', { name: 'Add' }))
     await user.click(await screen.findByRole('button', { name: 'View jobs' }))
-    expect(screen.getByRole('tab', { name: 'Jobs' })).toHaveAttribute('aria-selected', 'true')
-    expect(await screen.findByRole('heading', { name: 'Jobs' })).toBeInTheDocument()
+    expect(onViewJobs).toHaveBeenCalled()
   })
 })
 
-describe('LibraryPage tabs', () => {
+describe('CorpusPage tabs', () => {
   it('keeps the Browse tree and selection when switching tabs', async () => {
     vi.mocked(scanDirectory).mockResolvedValue(scanResult)
-    renderWithProviders(<LibraryPage />)
+    renderWithProviders(<CorpusPage onViewJobs={onViewJobs} />)
     const user = await scan('C:/Docs/Knowledge')
     await user.click(await screen.findByRole('treeitem', { name: /^notes\.txt/ }))
 
-    await user.click(screen.getByRole('tab', { name: 'Library' }))
-    expect(await screen.findByRole('heading', { name: 'Library' })).toBeInTheDocument()
+    await user.click(screen.getByRole('tab', { name: /^Added/ }))
+    expect(await screen.findByRole('heading', { name: 'Added files' })).toBeInTheDocument()
     await user.click(screen.getByRole('tab', { name: 'Browse files' }))
 
     expect(screen.getByRole('heading', { name: 'notes.txt' })).toBeInTheDocument()
     expect(scanDirectory).toHaveBeenCalledTimes(1)
   })
 
-  it('lists registered documents in the Library', async () => {
+  it('lists added documents in the Added tab', async () => {
     vi.mocked(getDocuments).mockResolvedValue([aDocument({ name: 'FastAPI.pdf' })])
     const user = userEvent.setup()
-    renderWithProviders(<LibraryPage />)
-    await user.click(screen.getByRole('tab', { name: 'Library' }))
+    renderWithProviders(<CorpusPage onViewJobs={onViewJobs} />)
+    await user.click(screen.getByRole('tab', { name: /^Added/ }))
     expect(await screen.findByText('FastAPI.pdf')).toBeInTheDocument()
   })
 
-  it('counts jobs in progress on the Jobs tab', async () => {
-    vi.mocked(getJobs).mockResolvedValue([aJob({ status: 'running', finished_at: null })])
-    renderWithProviders(<LibraryPage />)
-    expect(await screen.findByRole('tab', { name: 'Jobs, 1 in progress' })).toBeInTheDocument()
+  it('counts the added files on the Added tab', async () => {
+    vi.mocked(getDocuments).mockResolvedValue([aDocument(), aDocument({ id: 'doc-2' })])
+    renderWithProviders(<CorpusPage onViewJobs={onViewJobs} />)
+    expect(await screen.findByRole('tab', { name: 'Added, 2 files' })).toBeInTheDocument()
   })
 })
 
-describe('LibraryPage after a page reload', () => {
+describe('CorpusPage after a page reload', () => {
   it('rescans the folder that was open and keeps the selection and tab', async () => {
     vi.mocked(scanDirectory).mockResolvedValue(scanResult)
-    const first = renderWithProviders(<LibraryPage />)
+    const first = renderWithProviders(<CorpusPage onViewJobs={onViewJobs} />)
     const user = await scan('C:/Docs/Knowledge')
     await user.click(await screen.findByRole('treeitem', { name: /^notes\.txt/ }))
-    await user.click(screen.getByRole('tab', { name: 'Jobs' }))
+    await user.click(screen.getByRole('tab', { name: /^Added/ }))
     first.unmount()
 
-    renderWithProviders(<LibraryPage />)
+    renderWithProviders(<CorpusPage onViewJobs={onViewJobs} />)
 
-    expect(screen.getByRole('tab', { name: 'Jobs' })).toHaveAttribute('aria-selected', 'true')
+    expect(screen.getByRole('tab', { name: /^Added/ })).toHaveAttribute('aria-selected', 'true')
     expect(screen.getByRole('textbox', { name: 'Source directory', hidden: true })).toHaveValue(
       'C:/Docs/Knowledge',
     )
@@ -370,7 +372,7 @@ describe('LibraryPage after a page reload', () => {
   })
 
   it('starts empty when nothing was stored', () => {
-    renderWithProviders(<LibraryPage />)
+    renderWithProviders(<CorpusPage onViewJobs={onViewJobs} />)
     expect(screen.getByText('Choose a source directory and press Scan')).toBeInTheDocument()
     expect(scanDirectory).not.toHaveBeenCalled()
   })
@@ -378,7 +380,7 @@ describe('LibraryPage after a page reload', () => {
   it('ignores stored values in an unexpected format', () => {
     localStorage.setItem(SCANNED_KEY, '42')
     localStorage.setItem(TAB_KEY, '"settings"')
-    renderWithProviders(<LibraryPage />)
+    renderWithProviders(<CorpusPage onViewJobs={onViewJobs} />)
     expect(screen.getByRole('tab', { name: 'Browse files' })).toHaveAttribute(
       'aria-selected',
       'true',

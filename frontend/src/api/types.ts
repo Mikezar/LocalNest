@@ -67,3 +67,31 @@ export interface BrowseResponse {
   parent: string | null
   entries: BrowseEntry[]
 }
+
+/** GET /models: an embedding model an index can use. */
+export interface EmbeddingModel {
+  id: string
+  display_name: string
+  dimensions: number
+  /** The largest chunk size, in tokens, the model accepts. */
+  max_tokens: number
+  /** Language codes, e.g. ["en"]. */
+  languages: string[]
+}
+
+/** GET /indexes: one way of indexing the corpus (model plus chunk size). */
+export interface IndexSetup {
+  id: string
+  name: string
+  embedding_model: string
+  chunk_max_tokens: number
+  dimension: number
+  created_at: string
+}
+
+/** POST /indexes. The dimension comes from the model, so it is not sent. */
+export interface CreateIndexRequest {
+  name: string
+  embedding_model: string
+  chunk_max_tokens: number
+}

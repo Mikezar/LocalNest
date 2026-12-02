@@ -10,7 +10,6 @@ import { EmptyState } from '../components/EmptyState/EmptyState'
 import { FolderPickerDialog } from '../components/FolderPickerDialog/FolderPickerDialog'
 import { ErrorCard } from '../components/ErrorCard/ErrorCard'
 import { IndexBanner, type TrackedAdd } from '../components/IndexBanner/IndexBanner'
-import { JobsPanel } from '../components/JobsPanel/JobsPanel'
 import { LibraryTabs } from '../components/LibraryTabs/LibraryTabs'
 import { panelId, tabId, type LibraryTab } from '../components/LibraryTabs/tabs'
 import { SearchBox } from '../components/SearchBox/SearchBox'
@@ -34,7 +33,7 @@ import {
   totalSize,
   type TreeNode,
 } from '../lib/tree'
-import styles from './LibraryPage.module.css'
+import styles from './CorpusPage.module.css'
 
 const plural = (count: number, word: string) => `${count} ${word}${count === 1 ? '' : 's'}`
 
@@ -52,9 +51,14 @@ export const SELECTED_KEY = 'localnest.browse.selectedPath'
 export const TAB_KEY = 'localnest.library.tab'
 
 const isLibraryTab = (value: unknown): value is LibraryTab =>
-  value === 'browse' || value === 'documents' || value === 'jobs'
+  value === 'browse' || value === 'documents'
 
-export function LibraryPage() {
+interface CorpusPageProps {
+  /** Opens the job list, e.g. from the progress banner. */
+  onViewJobs(): void
+}
+
+export function CorpusPage({ onViewJobs }: CorpusPageProps) {
   // The scanned folder, selection and tab survive a page reload; the scan reruns on load.
   const [scannedPath, setScannedPath] = useStoredState(SCANNED_KEY, null, isStringOrNull)
   const [selectedPath, setSelectedPath] = useStoredState(SELECTED_KEY, null, isStringOrNull)
@@ -161,11 +165,7 @@ export function LibraryPage() {
 
   return (
     <div className={styles.page}>
-      <h1 className={styles.title}>
-        <FolderOpen size={26} aria-hidden="true" />
-        Storage
-      </h1>
-      <LibraryTabs active={tab} onChange={changeTab} activeJobs={allJobs.filter(isActive).length} />
+      <LibraryTabs active={tab} onChange={changeTab} addedCount={documents.data?.length ?? null} />
 
       {/* Browse stays mounted while hidden, so the tree, selection and search survive tab switches. */}
       <div
@@ -179,7 +179,7 @@ export function LibraryPage() {
           <IndexBanner
             tracked={tracked}
             job={allJobs.find((job) => job.id === tracked.jobId) ?? null}
-            onViewJobs={() => changeTab('jobs')}
+            onViewJobs={onViewJobs}
             onDismiss={() => setTracked(null)}
           />
         )}
@@ -257,16 +257,6 @@ export function LibraryPage() {
         className={styles.panel}
       >
         {tab === 'documents' && <DocumentsPanel highlightId={highlightedDocument} />}
-      </div>
-
-      <div
-        role="tabpanel"
-        id={panelId('jobs')}
-        aria-labelledby={tabId('jobs')}
-        hidden={tab !== 'jobs'}
-        className={styles.panel}
-      >
-        {tab === 'jobs' && <JobsPanel />}
       </div>
 
       <AddFolderDialog

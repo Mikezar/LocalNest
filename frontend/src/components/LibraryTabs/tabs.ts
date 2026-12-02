@@ -1,4 +1,4 @@
-export type LibraryTab = 'browse' | 'documents' | 'jobs'
+export type LibraryTab = 'browse' | 'documents'
 
 /** Ids linking each tab to its panel (aria-controls / aria-labelledby). */
 export const tabId = (tab: LibraryTab) => `library-tab-${tab}`

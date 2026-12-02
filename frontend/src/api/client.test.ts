@@ -3,10 +3,14 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import {
   addToIndex,
   ApiError,
+  createIndex,
+  deleteIndex,
   getDocuments,
   getDrives,
   getHealth,
+  getIndexes,
   getJobs,
+  getModels,
   listDirectory,
   scanDirectory,
 } from './client'
@@ -86,6 +90,43 @@ describe('getDocuments', () => {
   it('lists registered documents with a GET to /documents', async () => {
     await getDocuments()
     expect(fetchMock).toHaveBeenCalledWith('/api/documents')
+  })
+})
+
+describe('indexes', () => {
+  it('lists models and indexes with GETs', async () => {
+    await getModels()
+    await getIndexes()
+    expect(fetchMock).toHaveBeenNthCalledWith(1, '/api/models')
+    expect(fetchMock).toHaveBeenNthCalledWith(2, '/api/indexes')
+  })
+
+  it('POSTs a new index as JSON', async () => {
+    const body = { name: 'Small chunks', embedding_model: 'm', chunk_max_tokens: 128 }
+    fetchMock.mockResolvedValue(jsonResponse(201, { id: 'i', ...body }))
+    await createIndex(body)
+    expect(fetchMock).toHaveBeenCalledWith('/api/indexes', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(body),
+    })
+  })
+
+  it('reports why a new index was rejected', async () => {
+    fetchMock.mockResolvedValue(jsonResponse(409, { detail: 'Name already used' }))
+    await expect(
+      createIndex({ name: 'x', embedding_model: 'm', chunk_max_tokens: 128 }),
+    ).rejects.toMatchObject({ status: 409, detail: 'Name already used' })
+  })
+
+  it('DELETEs an index and accepts the empty 204 response', async () => {
+    fetchMock.mockResolvedValue({
+      ok: true,
+      status: 204,
+      json: () => Promise.reject(new SyntaxError()),
+    } as Response)
+    await expect(deleteIndex('index-1')).resolves.toBeUndefined()
+    expect(fetchMock).toHaveBeenCalledWith('/api/indexes/index-1', { method: 'DELETE' })
   })
 })
 

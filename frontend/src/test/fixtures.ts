@@ -1,4 +1,4 @@
-import type { FileSystemNode, IndexedDocument, Job } from '../api/types'
+import type { EmbeddingModel, FileSystemNode, IndexedDocument, IndexSetup, Job } from '../api/types'
 
 const t = '2026-11-25T09:14:00Z'
 
@@ -80,6 +80,26 @@ export function aDocument(overrides: Partial<IndexedDocument> = {}): IndexedDocu
     size_bytes: 2_400_000,
     created_at: '2026-11-29T10:00:04+00:00',
     modified_at_disk: '2026-11-25T09:14:00+00:00',
+    ...overrides,
+  }
+}
+
+export const miniLm: EmbeddingModel = {
+  id: 'sentence-transformers/all-MiniLM-L6-v2',
+  display_name: 'all-MiniLM-L6-v2',
+  dimensions: 384,
+  max_tokens: 256,
+  languages: ['en'],
+}
+
+export function anIndex(overrides: Partial<IndexSetup> = {}): IndexSetup {
+  return {
+    id: 'index-1',
+    name: 'MiniLM · 256',
+    embedding_model: miniLm.id,
+    chunk_max_tokens: 256,
+    dimension: 384,
+    created_at: '2026-12-02T19:08:42+00:00',
     ...overrides,
   }
 }
