@@ -1,4 +1,7 @@
-from pydantic import BaseModel
+from datetime import datetime
+from typing import Annotated
+
+from pydantic import BaseModel, StringConstraints
 
 
 class EmbeddingModelResponse(BaseModel):
@@ -10,7 +13,7 @@ class EmbeddingModelResponse(BaseModel):
 
 
 class CreateIndexRequest(BaseModel):
-    name: str
+    name: Annotated[str, StringConstraints(strip_whitespace=True, min_length=1)]
     embedding_model: str
     chunk_max_tokens: int
 
@@ -21,4 +24,4 @@ class IndexResponse(BaseModel):
     embedding_model: str
     chunk_max_tokens: int
     dimension: int
-    created_at: str
+    created_at: datetime

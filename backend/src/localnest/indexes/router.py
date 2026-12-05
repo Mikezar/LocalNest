@@ -53,5 +53,5 @@ def _map_to_index_response(index: Index) -> IndexResponse:
         embedding_model=index.embedding_model,
         chunk_max_tokens=index.chunk_max_tokens,
         dimension=index.dimension,
-        created_at=str(index.created_at),
+        created_at=index.created_at,
     )

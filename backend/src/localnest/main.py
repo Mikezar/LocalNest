@@ -2,12 +2,14 @@ import logging
 from collections.abc import AsyncGenerator
 from contextlib import asynccontextmanager
 
-from fastapi import FastAPI
+from fastapi import FastAPI, Request
+from fastapi.responses import JSONResponse
 
 from localnest.config import Settings
 from localnest.db.engine import create_db_engine, create_session_factory
 from localnest.db.migrations import upgrade_to_head
 from localnest.documents import router as documents_router
+from localnest.errors import BaseError
 from localnest.indexes import router as indexes_router
 from localnest.jobs import router as jobs_router
 from localnest.jobs.worker import JobWorker
@@ -55,6 +57,14 @@ app = FastAPI(
     version=__version__,
     lifespan=lifespan,
 )
+
+
+@app.exception_handler(BaseError)
+async def base_exception_handler(_: Request, exc: BaseError) -> JSONResponse:
+    return JSONResponse(
+        status_code=exc.status_code,
+        content={"detail": exc.message},
+    )
 
 
 @app.get("/health")

@@ -33,12 +33,16 @@ function IndexRow({
 }: IndexRowProps) {
   return (
     <tr>
-      <td className={table.main}>
+      <td className={styles.nameCell}>
         <div className={table.name}>{index.name}</div>
       </td>
-      <td>
-        <div>{model?.display_name ?? index.embedding_model}</div>
-        {model && <div className={table.subline}>{languagesLabel(model.languages)}</div>}
+      <td className={styles.modelCell}>
+        <div className={styles.modelName}>{model?.display_name ?? index.embedding_model}</div>
+        <div className={table.subline}>
+          {model
+            ? `${index.embedding_model} · ${languagesLabel(model.languages)}`
+            : 'No longer offered'}
+        </div>
       </td>
       <td className={table.secondary}>{index.chunk_max_tokens} tokens</td>
       <td className={table.secondary}>{index.dimension}</td>
