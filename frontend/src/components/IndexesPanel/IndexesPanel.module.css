@@ -28,6 +28,21 @@
   color: var(--status-failed-fg);
 }
 
+/* The model gets the spare width; names are short labels like "MiniLM · 256". */
+.nameCell {
+  width: 22%;
+  min-width: 140px;
+}
+
+.modelCell {
+  width: 100%;
+  min-width: 260px;
+}
+
+.modelName {
+  font-weight: 500;
+}
+
 .actions {
   width: 1%;
   text-align: right;

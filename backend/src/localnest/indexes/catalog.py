@@ -1,5 +1,7 @@
 from dataclasses import dataclass
 
+MIN_CHUNK_TOKENS = 64
+
 
 @dataclass(frozen=True)
 class EmbeddingModel:
