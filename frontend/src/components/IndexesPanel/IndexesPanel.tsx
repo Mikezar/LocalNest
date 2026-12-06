@@ -156,7 +156,7 @@ export function IndexesPanel() {
                   <IndexRow
                     key={index.id}
                     index={index}
-                    model={findModel(models.data, index.embedding_model)}
+                    model={findModel(models.data, index.model_id)}
                     confirming={confirmId === index.id}
                     deleting={remove.isPending && remove.variables === index.id}
                     onAskDelete={() => {
@@ -170,9 +170,6 @@ export function IndexesPanel() {
               </tbody>
             </table>
           </div>
-          <footer className={table.footer}>
-            {indexes.data.length === 1 ? '1 index' : `${indexes.data.length} indexes`}
-          </footer>
         </>
       )}
 

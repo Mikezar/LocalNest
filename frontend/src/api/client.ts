@@ -1,9 +1,11 @@
 import type {
+  AddModelRequest,
   AddToIndexResponse,
   CreateIndexRequest,
   EmbeddingModel,
   FileSystemNode,
   HealthResponse,
+  HubModel,
   IndexedDocument,
   IndexSetup,
   Job,
@@ -120,4 +122,25 @@ export function createIndex(body: CreateIndexRequest): Promise<IndexSetup> {
 
 export function deleteIndex(id: string): Promise<void> {
   return request(`${API_BASE}/indexes/${encodeURIComponent(id)}`, { method: 'DELETE' })
+}
+
+/** Suitable embedding models on Hugging Face, most downloaded first; both filters are optional. */
+export function searchModels(query: string, language: string): Promise<HubModel[]> {
+  const params = new URLSearchParams()
+  if (query) params.set('q', query)
+  if (language) params.set('language', language)
+  const search = params.toString()
+  return request(`${API_BASE}/models/search${search ? `?${search}` : ''}`)
+}
+
+export function addModel(body: AddModelRequest): Promise<EmbeddingModel> {
+  return request(`${API_BASE}/models`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(body),
+  })
+}
+
+export function deleteModel(id: string): Promise<void> {
+  return request(`${API_BASE}/models/${encodeURIComponent(id)}`, { method: 'DELETE' })
 }

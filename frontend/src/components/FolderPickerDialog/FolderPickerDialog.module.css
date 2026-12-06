@@ -10,7 +10,7 @@
 
 .dialog {
   width: min(560px, 100%);
-  max-height: min(640px, 100%);
+  max-height: min(640px, calc(100dvh - 32px));
   display: flex;
   flex-direction: column;
   background: var(--card);

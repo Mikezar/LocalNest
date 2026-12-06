@@ -71,27 +71,53 @@ export interface BrowseResponse {
 /** GET /models: an embedding model an index can use. */
 export interface EmbeddingModel {
   id: string
+  name: string
   display_name: string
   dimensions: number
-  /** The largest chunk size, in tokens, the model accepts. */
   max_tokens: number
-  /** Language codes, e.g. ["en"]. */
   languages: string[]
+  license: string
+  size_bytes: number
+  revision: string
+  query_prefix: string | null
+  document_prefix: string | null
+  is_builtin: boolean
+  index_count: number
+  added_at: string
 }
 
-/** GET /indexes: one way of indexing the corpus (model plus chunk size). */
+/** GET /models/search: a Hugging Face model that passed the search filters. */
+export interface HubModel {
+  name: string
+  display_name: string
+  downloads: number
+  likes: number
+  license: string
+  languages: string[]
+  /** Weight size estimated from the parameter count per data type; 0 when unknown. */
+  size_bytes: number
+  parameters: number | null
+  already_added: boolean
+}
+
+export interface AddModelRequest {
+  name: string
+  query_prefix?: string
+  document_prefix?: string
+}
+
 export interface IndexSetup {
   id: string
   name: string
+  model_id: string
   embedding_model: string
   chunk_max_tokens: number
   dimension: number
   created_at: string
 }
 
-/** POST /indexes. The dimension comes from the model, so it is not sent. */
 export interface CreateIndexRequest {
   name: string
-  embedding_model: string
+  model_id: string
   chunk_max_tokens: number
 }

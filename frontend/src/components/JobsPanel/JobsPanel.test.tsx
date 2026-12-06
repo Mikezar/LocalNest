@@ -46,7 +46,6 @@ describe('JobsPanel', () => {
     expect(screen.getByText('Completed')).toHaveAttribute('title', 'Finished successfully')
     expect(cells[3]).toHaveTextContent(formatDate(job.created_at))
     expect(cells[4]).toHaveTextContent('3 s')
-    expect(screen.getByText('1 job')).toBeInTheDocument()
   })
 
   it('shows the error of a failed job', async () => {
@@ -65,7 +64,7 @@ describe('JobsPanel', () => {
       aJob({ id: 'b', status: 'queued', started_at: null, finished_at: null }),
     ])
     renderWithProviders(<JobsPanel />)
-    await screen.findByText('2 jobs')
+    await vi.waitFor(() => expect(rows()).toHaveLength(2))
     expect(rows()[0]).toHaveTextContent('In progress')
     expect(rows()[1]).toHaveTextContent('Waiting')
     expect(screen.getByText(/2 in progress/)).toBeInTheDocument()

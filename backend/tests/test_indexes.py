@@ -4,10 +4,15 @@ from pathlib import Path
 
 import pytest
 from fastapi.testclient import TestClient
+from sqlalchemy.exc import IntegrityError
+from sqlalchemy.orm import Session, sessionmaker
 
+from localnest.db.models import Model
 from localnest.main import app
 
 MINILM = "sentence-transformers/all-MiniLM-L6-v2"
+# The built-in model seeded by migration 4985a40e1471, with a fixed id.
+MINILM_ID = "c8a592b8-72c3-42a2-9a8f-03b80228398a"
 
 
 @pytest.fixture
@@ -27,46 +32,34 @@ def client(data_dir: Path) -> Iterator[TestClient]:
 def _body(**overrides: object) -> dict[str, object]:
     body: dict[str, object] = {
         "name": "MiniLM · 128",
-        "embedding_model": MINILM,
+        "model_id": MINILM_ID,
         "chunk_max_tokens": 128,
     }
     return {**body, **overrides}
 
 
-def test_models_lists_the_catalog(client: TestClient) -> None:
-    response = client.get("/models")
-
-    assert response.status_code == 200
-    models = {model["id"]: model for model in response.json()}
-    assert models[MINILM]["dimensions"] == 384
-    assert models[MINILM]["max_tokens"] == 256
+def test_a_fresh_install_has_no_indexes(client: TestClient) -> None:
+    # Indexes are only ever created by the user, choosing a model.
+    assert client.get("/indexes").json() == []
 
 
-def test_a_fresh_install_has_one_default_index(client: TestClient) -> None:
-    indexes = client.get("/indexes").json()
-
-    assert len(indexes) == 1
-    assert indexes[0]["embedding_model"] == MINILM
-    assert indexes[0]["chunk_max_tokens"] == 256
-    assert indexes[0]["dimension"] == 384
-
-
-def test_restarting_does_not_seed_the_default_index_again(data_dir: Path) -> None:
+def test_created_indexes_survive_a_restart(data_dir: Path) -> None:
     with TestClient(app) as client:
-        first = client.get("/indexes").json()
+        created = client.post("/indexes", json=_body()).json()
     with TestClient(app) as client:
-        second = client.get("/indexes").json()
+        indexes = client.get("/indexes").json()
 
-    assert len(second) == 1
-    assert second == first
+    assert indexes == [created]
 
 
-def test_create_index_takes_the_dimension_from_the_catalog(client: TestClient) -> None:
+def test_create_index_takes_the_model_facts_from_the_model(client: TestClient) -> None:
     response = client.post("/indexes", json=_body())
 
     assert response.status_code == 201
     created = response.json()
     assert created["name"] == "MiniLM · 128"
+    assert created["model_id"] == MINILM_ID
+    assert created["embedding_model"] == MINILM
     assert created["chunk_max_tokens"] == 128
     assert created["dimension"] == 384
     uuid.UUID(created["id"])
@@ -79,14 +72,14 @@ def test_indexes_are_listed_newest_first(client: TestClient) -> None:
 
     names = [index["name"] for index in client.get("/indexes").json()]
 
-    assert names[:2] == ["third", "second"]
+    assert names == ["third", "second"]
 
 
 def test_create_index_rejects_an_unknown_model(client: TestClient) -> None:
-    response = client.post("/indexes", json=_body(embedding_model="no/such-model"))
+    response = client.post("/indexes", json=_body(model_id=str(uuid.uuid4())))
 
     assert response.status_code == 400
-    assert len(client.get("/indexes").json()) == 1
+    assert client.get("/indexes").json() == []
 
 
 @pytest.mark.parametrize("chunk_max_tokens", [63, 257])
@@ -96,7 +89,7 @@ def test_create_index_rejects_a_chunk_size_outside_the_model_limits(
     response = client.post("/indexes", json=_body(chunk_max_tokens=chunk_max_tokens))
 
     assert response.status_code == 422
-    assert len(client.get("/indexes").json()) == 1
+    assert client.get("/indexes").json() == []
 
 
 @pytest.mark.parametrize("chunk_max_tokens", [64, 256])
@@ -116,7 +109,7 @@ def test_create_index_rejects_a_duplicate_name(client: TestClient) -> None:
     response = client.post("/indexes", json=_body())
 
     assert response.status_code == 409
-    assert len(client.get("/indexes").json()) == 2
+    assert len(client.get("/indexes").json()) == 1
 
 
 def test_create_index_rejects_a_blank_name(client: TestClient) -> None:
@@ -138,3 +131,14 @@ def test_delete_unknown_index_returns_404(client: TestClient) -> None:
     response = client.delete(f"/indexes/{uuid.uuid4()}")
 
     assert response.status_code == 404
+
+
+def test_a_model_in_use_cannot_be_deleted(client: TestClient) -> None:
+    client.post("/indexes", json=_body())
+    session_factory: sessionmaker[Session] = app.state.session_factory
+
+    with session_factory() as session, pytest.raises(IntegrityError):
+        session.delete(session.get_one(Model, uuid.UUID(MINILM_ID)))
+        session.commit()
+
+    assert len(client.get("/models").json()) == 1

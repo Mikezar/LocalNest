@@ -1,4 +1,11 @@
-import type { EmbeddingModel, FileSystemNode, IndexedDocument, IndexSetup, Job } from '../api/types'
+import type {
+  EmbeddingModel,
+  FileSystemNode,
+  HubModel,
+  IndexedDocument,
+  IndexSetup,
+  Job,
+} from '../api/types'
 
 const t = '2026-11-25T09:14:00Z'
 
@@ -85,18 +92,60 @@ export function aDocument(overrides: Partial<IndexedDocument> = {}): IndexedDocu
 }
 
 export const miniLm: EmbeddingModel = {
-  id: 'sentence-transformers/all-MiniLM-L6-v2',
+  id: 'c8a592b8-72c3-42a2-9a8f-03b80228398a',
+  name: 'sentence-transformers/all-MiniLM-L6-v2',
   display_name: 'all-MiniLM-L6-v2',
   dimensions: 384,
   max_tokens: 256,
   languages: ['en'],
+  license: 'apache-2.0',
+  size_bytes: 90_868_376,
+  revision: '1110a243fdf4706b3f48f1d95db1a4f5529b4d41',
+  query_prefix: null,
+  document_prefix: null,
+  is_builtin: true,
+  index_count: 0,
+  added_at: '2026-12-05T18:00:00+00:00',
+}
+
+export const e5Small: EmbeddingModel = {
+  id: '5f0c1d2e-0000-4000-8000-000000000002',
+  name: 'intfloat/multilingual-e5-small',
+  display_name: 'multilingual-e5-small',
+  dimensions: 384,
+  max_tokens: 512,
+  languages: ['en', 'nl', 'ru'],
+  license: 'mit',
+  size_bytes: 470_641_600,
+  revision: '614241f6b3a0c9f3e5d8a7b6c5d4e3f2a1b0c9d8',
+  query_prefix: 'query: ',
+  document_prefix: 'passage: ',
+  is_builtin: false,
+  index_count: 0,
+  added_at: '2026-12-06T10:00:00+00:00',
+}
+
+export function aHubModel(overrides: Partial<HubModel> = {}): HubModel {
+  return {
+    name: 'intfloat/multilingual-e5-small',
+    display_name: 'multilingual-e5-small',
+    downloads: 1_234_567,
+    likes: 300,
+    license: 'mit',
+    languages: ['en', 'nl', 'ru'],
+    size_bytes: 470_619_136,
+    parameters: 117_654_272,
+    already_added: false,
+    ...overrides,
+  }
 }
 
 export function anIndex(overrides: Partial<IndexSetup> = {}): IndexSetup {
   return {
     id: 'index-1',
     name: 'MiniLM · 256',
-    embedding_model: miniLm.id,
+    model_id: miniLm.id,
+    embedding_model: miniLm.name,
     chunk_max_tokens: 256,
     dimension: 384,
     created_at: '2026-12-02T19:08:42+00:00',

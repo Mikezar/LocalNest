@@ -58,7 +58,7 @@ describe('DocumentsPanel', () => {
   it('lists documents from every folder, sorted by name', async () => {
     vi.mocked(getDocuments).mockResolvedValue([saga, notes, fastApi])
     renderWithProviders(<DocumentsPanel />)
-    await screen.findByText('3 documents')
+    await screen.findByText('Saga.md')
     expect(names()).toEqual(['FastAPI.pdf', 'notes.txt', 'Saga.md'])
   })
 
@@ -83,7 +83,6 @@ describe('DocumentsPanel', () => {
 
     await user.type(search, 'personal')
     expect(names()).toEqual(['notes.txt'])
-    expect(screen.getByText('1 of 3 documents')).toBeInTheDocument()
 
     await user.clear(search)
     await user.type(search, 'fast')

@@ -33,11 +33,12 @@ describe('IndexesPanel', () => {
     expect(cells[2]).toHaveTextContent('256 tokens')
     expect(cells[3]).toHaveTextContent('384')
     expect(cells[4]).toHaveTextContent('Not built yet')
-    expect(screen.getByText('1 index')).toBeInTheDocument()
   })
 
   it('shows the raw model id when the catalog no longer lists it', async () => {
-    vi.mocked(getIndexes).mockResolvedValue([anIndex({ embedding_model: 'old/model' })])
+    vi.mocked(getIndexes).mockResolvedValue([
+      anIndex({ model_id: 'gone', embedding_model: 'old/model' }),
+    ])
     renderWithProviders(<IndexesPanel />)
     expect(await screen.findByText('old/model')).toBeInTheDocument()
   })

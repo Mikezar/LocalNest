@@ -47,6 +47,14 @@ describe('App', () => {
     expect(screen.getByRole('heading', { name: 'Indexes', level: 1 })).toBeInTheDocument()
   })
 
+  it('opens the Models page from the sidebar', async () => {
+    const user = userEvent.setup()
+    renderWithProviders(<App />)
+    await user.click(screen.getByRole('link', { name: 'Models' }))
+    expect(screen.getByRole('heading', { name: 'Models', level: 1 })).toBeInTheDocument()
+    expect(await screen.findByText('all-MiniLM-L6-v2')).toBeInTheDocument()
+  })
+
   it('shows running jobs in the top bar and opens the list', async () => {
     vi.mocked(getJobs).mockResolvedValue([aJob({ status: 'running', finished_at: null })])
     const user = userEvent.setup()

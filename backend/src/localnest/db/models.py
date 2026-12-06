@@ -2,7 +2,16 @@ import uuid
 from datetime import UTC, datetime
 from enum import StrEnum, auto
 
-from sqlalchemy import JSON, Enum, ForeignKey, Integer, String, UniqueConstraint, Uuid
+from sqlalchemy import (
+    JSON,
+    Boolean,
+    Enum,
+    ForeignKey,
+    Integer,
+    String,
+    UniqueConstraint,
+    Uuid,
+)
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from localnest.db.base import Base
@@ -135,7 +144,29 @@ class Index(Base):
 
     id: Mapped[uuid.UUID] = mapped_column(Uuid, primary_key=True, default=uuid.uuid4)
     name: Mapped[str] = mapped_column(String, nullable=False, unique=True)
-    embedding_model: Mapped[str] = mapped_column(String, nullable=False)
+    model_id: Mapped[uuid.UUID] = mapped_column(
+        Uuid, ForeignKey("models.id", ondelete="RESTRICT"), nullable=False
+    )
     chunk_max_tokens: Mapped[int] = mapped_column(Integer, nullable=False)
-    dimension: Mapped[int] = mapped_column(Integer, nullable=False)
     created_at: Mapped[datetime] = mapped_column(UtcDateTime, nullable=False, default=utc_now)
+    model: Mapped[Model] = relationship("Model", back_populates="indexes")
+
+
+class Model(Base):
+    __tablename__ = "models"
+    __table_args__ = (UniqueConstraint("name", "revision"),)
+
+    id: Mapped[uuid.UUID] = mapped_column(Uuid, primary_key=True, default=uuid.uuid4)
+    name: Mapped[str] = mapped_column(String, nullable=False)
+    dimensions: Mapped[int] = mapped_column(Integer, nullable=False)
+    max_tokens: Mapped[int] = mapped_column(Integer, nullable=False)
+    languages: Mapped[list[str]] = mapped_column(JSON, nullable=False)
+    license: Mapped[str] = mapped_column(String, nullable=False)
+    size_bytes: Mapped[int] = mapped_column(Integer, nullable=False)
+    query_prefix: Mapped[str | None] = mapped_column(String)
+    document_prefix: Mapped[str | None] = mapped_column(String)
+    revision: Mapped[str] = mapped_column(String, nullable=False)
+    # Shipped with LocalNest and never removable, so the model list is never empty.
+    is_builtin: Mapped[bool] = mapped_column(Boolean, nullable=False, default=False)
+    added_at: Mapped[datetime] = mapped_column(UtcDateTime, nullable=False, default=utc_now)
+    indexes: Mapped[list[Index]] = relationship("Index", back_populates="model")

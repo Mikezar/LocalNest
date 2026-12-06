@@ -1,10 +1,12 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 import {
+  addModel,
   addToIndex,
   ApiError,
   createIndex,
   deleteIndex,
+  deleteModel,
   getDocuments,
   getDrives,
   getHealth,
@@ -13,6 +15,7 @@ import {
   getModels,
   listDirectory,
   scanDirectory,
+  searchModels,
 } from './client'
 
 const fetchMock = vi.fn()
@@ -102,7 +105,7 @@ describe('indexes', () => {
   })
 
   it('POSTs a new index as JSON', async () => {
-    const body = { name: 'Small chunks', embedding_model: 'm', chunk_max_tokens: 128 }
+    const body = { name: 'Small chunks', model_id: 'm', chunk_max_tokens: 128 }
     fetchMock.mockResolvedValue(jsonResponse(201, { id: 'i', ...body }))
     await createIndex(body)
     expect(fetchMock).toHaveBeenCalledWith('/api/indexes', {
@@ -115,7 +118,7 @@ describe('indexes', () => {
   it('reports why a new index was rejected', async () => {
     fetchMock.mockResolvedValue(jsonResponse(409, { detail: 'Name already used' }))
     await expect(
-      createIndex({ name: 'x', embedding_model: 'm', chunk_max_tokens: 128 }),
+      createIndex({ name: 'x', model_id: 'm', chunk_max_tokens: 128 }),
     ).rejects.toMatchObject({ status: 409, detail: 'Name already used' })
   })
 
@@ -127,6 +130,31 @@ describe('indexes', () => {
     } as Response)
     await expect(deleteIndex('index-1')).resolves.toBeUndefined()
     expect(fetchMock).toHaveBeenCalledWith('/api/indexes/index-1', { method: 'DELETE' })
+  })
+})
+
+describe('models', () => {
+  it('searches with only the filters that are set', async () => {
+    await searchModels('', '')
+    await searchModels('e5 small', 'nl')
+    expect(fetchMock).toHaveBeenNthCalledWith(1, '/api/models/search')
+    expect(fetchMock).toHaveBeenNthCalledWith(2, '/api/models/search?q=e5+small&language=nl')
+  })
+
+  it('POSTs a model to add as JSON', async () => {
+    fetchMock.mockResolvedValue(jsonResponse(201, {}))
+    await addModel({ name: 'intfloat/multilingual-e5-small' })
+    expect(fetchMock).toHaveBeenCalledWith('/api/models', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ name: 'intfloat/multilingual-e5-small' }),
+    })
+  })
+
+  it('DELETEs a model by id', async () => {
+    fetchMock.mockResolvedValue({ ok: true, status: 204 } as Response)
+    await expect(deleteModel('m-1')).resolves.toBeUndefined()
+    expect(fetchMock).toHaveBeenCalledWith('/api/models/m-1', { method: 'DELETE' })
   })
 })
 
