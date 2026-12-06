@@ -9,6 +9,7 @@ from localnest.config import Settings
 from localnest.db.engine import create_db_engine, create_session_factory
 from localnest.db.migrations import upgrade_to_head
 from localnest.documents import router as documents_router
+from localnest.embedding_models import router as models_router
 from localnest.errors import BaseError
 from localnest.indexes import router as indexes_router
 from localnest.jobs import router as jobs_router
@@ -61,10 +62,7 @@ app = FastAPI(
 
 @app.exception_handler(BaseError)
 async def base_exception_handler(_: Request, exc: BaseError) -> JSONResponse:
-    return JSONResponse(
-        status_code=exc.status_code,
-        content={"detail": exc.message},
-    )
+    return JSONResponse(status_code=exc.status_code, content={"detail": str(exc)})
 
 
 @app.get("/health")
@@ -80,3 +78,4 @@ def read_health() -> HealthResponse:
 app.include_router(documents_router.router)
 app.include_router(jobs_router.router)
 app.include_router(indexes_router.router)
+app.include_router(models_router.router)

@@ -40,7 +40,6 @@ export function DocumentsPanel({ highlightId = null }: DocumentsPanelProps) {
   const sorted = useMemo(() => [...(documents.data ?? [])].sort(byName), [documents.data])
   const needle = query.trim().toLowerCase()
   const shown = sorted.filter((document) => matches(document, needle, status))
-  const filtering = needle !== '' || status !== 'all'
 
   // Bring the highlighted row into view once the list has loaded.
   const loaded = documents.isSuccess
@@ -155,14 +154,6 @@ export function DocumentsPanel({ highlightId = null }: DocumentsPanelProps) {
               </table>
             </div>
           )}
-
-          <footer className={styles.footer} role="status">
-            {filtering
-              ? `${shown.length} of ${sorted.length} documents`
-              : sorted.length === 1
-                ? '1 document'
-                : `${sorted.length} documents`}
-          </footer>
         </>
       )}
     </section>

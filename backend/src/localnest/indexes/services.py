@@ -1,9 +1,9 @@
 import uuid
 
 from sqlalchemy import select
-from sqlalchemy.orm import Session
+from sqlalchemy.orm import Session, selectinload
 
-from localnest.db.models import Index
+from localnest.db.models import Index, Model
 from localnest.indexes.errors import (
     IncorrectChunkSizeError,
     IndexAlreadyExistsError,
@@ -12,11 +12,15 @@ from localnest.indexes.errors import (
 )
 from localnest.indexes.schemas import CreateIndexRequest
 
-from .catalog import MIN_CHUNK_TOKENS, get_embedding_model_by_id
+MIN_CHUNK_TOKENS = 64
 
 
 def get_indexes(session: Session) -> list[Index]:
-    return list(session.scalars(select(Index).order_by(Index.created_at.desc())))
+    return list(
+        session.scalars(
+            select(Index).options(selectinload(Index.model)).order_by(Index.created_at.desc())
+        )
+    )
 
 
 def create_index(session: Session, request: CreateIndexRequest) -> Index:
@@ -25,25 +29,15 @@ def create_index(session: Session, request: CreateIndexRequest) -> Index:
     if index is not None:
         raise IndexAlreadyExistsError(request.name)
 
-    embedding_model = get_embedding_model_by_id(request.embedding_model)
+    model = session.get(Model, request.model_id)
 
-    if embedding_model is None:
-        raise ModelNotFoundError(request.embedding_model)
+    if model is None:
+        raise ModelNotFoundError(request.model_id)
 
-    if (
-        request.chunk_max_tokens < MIN_CHUNK_TOKENS
-        or request.chunk_max_tokens > embedding_model.max_tokens
-    ):
-        raise IncorrectChunkSizeError(
-            request.chunk_max_tokens, MIN_CHUNK_TOKENS, embedding_model.max_tokens
-        )
+    if request.chunk_max_tokens < MIN_CHUNK_TOKENS or request.chunk_max_tokens > model.max_tokens:
+        raise IncorrectChunkSizeError(request.chunk_max_tokens, MIN_CHUNK_TOKENS, model.max_tokens)
 
-    new_index = Index(
-        name=request.name,
-        embedding_model=embedding_model.id,
-        chunk_max_tokens=request.chunk_max_tokens,
-        dimension=embedding_model.dimensions,
-    )
+    new_index = Index(name=request.name, model=model, chunk_max_tokens=request.chunk_max_tokens)
     session.add(new_index)
     session.commit()
     return new_index

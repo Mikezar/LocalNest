@@ -74,7 +74,7 @@ function DialogContent({ onClose }: { onClose(): void }) {
     event.preventDefault()
     if (!canSubmit || !model || chunkTokens === null) return
     create.mutate(
-      { name: shownName.trim(), embedding_model: model.id, chunk_max_tokens: chunkTokens },
+      { name: shownName.trim(), model_id: model.id, chunk_max_tokens: chunkTokens },
       { onSuccess: onClose },
     )
   }

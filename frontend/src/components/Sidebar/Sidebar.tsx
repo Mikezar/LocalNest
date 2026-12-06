@@ -1,4 +1,5 @@
 import {
+  Boxes,
   ChartColumn,
   Columns2,
   Files,
@@ -33,6 +34,7 @@ const WORKFLOW: NavItem[] = [
 ]
 
 const SECONDARY: NavItem[] = [
+  { label: 'Models', icon: Boxes, page: 'models' },
   { label: 'Settings', icon: Settings },
   { label: 'About', icon: Info },
 ]
@@ -139,7 +141,13 @@ export function Sidebar({
         ))}
         <hr className={styles.divider} />
         {SECONDARY.map((item) => (
-          <NavLink key={item.label} item={item} current={current} collapsed={collapsed} />
+          <NavLink
+            key={item.label}
+            item={item}
+            current={current}
+            collapsed={collapsed}
+            onNavigate={onNavigate}
+          />
         ))}
       </nav>
 

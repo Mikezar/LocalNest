@@ -1,33 +1,46 @@
 # LocalNest
 
-LocalNest is a local search lab. You build a corpus from the documents on your own disks, index it several ways (different embedding models and chunk sizes), and measure which search works best on your own documents: keyword, semantic or hybrid. Everything runs on your machine, and your files never leave your computer.
+LocalNest is a local search lab. You build a corpus from the documents on your own disks, index it several ways with different embedding models and chunk sizes, and measure which search works best on your own documents: keyword, semantic or hybrid. Your documents never leave your computer.
 
 ## Main idea
 
-**Collect. Index. Compare.** Rather than assuming one search setup is best, LocalNest lets you test it on your own data:
+Rather than assuming one search setup is best, LocalNest lets you test it on your own data. The lab works in four steps:
 
-- **Corpus**: browse your disks and add the documents you want (PDF, Word, Markdown, text).
-- **Indexes**: create several setups of the same corpus, each with its own embedding model and chunk size.
-- **Compare**: run the same query against several indexes with keyword, semantic or hybrid search, side by side.
-- **Evaluate**: label which results are relevant for a set of queries, and score every index with Precision@K, Recall@K, MRR and nDCG.
+1. **Corpus.** Browse your disks and add the documents you want to search (PDF, Word, Markdown, text). Every index is built from this same set, so comparisons are fair.
+2. **Indexes.** An index is one way of processing the corpus: an embedding model plus a chunk size. Create several to compare them.
+3. **Compare.** Run the same query against several indexes with keyword, semantic or hybrid search, side by side.
+4. **Evaluate.** Label which results are relevant for a set of queries, and score every index with Precision@K, Recall@K, MRR and nDCG.
 
-No cloud account, no paid AI API, nothing uploaded.
+**Models** are configured once and used by any number of indexes:
+
+- **Built in:** `all-MiniLM-L6-v2`, a small, fast English model. It is always available and can't be removed.
+- **From Hugging Face:** search for embedding models and add the ones you want. For now, only models within these limits can be added:
+  - sentence-transformers models that produce embeddings
+  - an Apache 2.0 or MIT licence
+  - not gated (no account or accepted terms needed) and no custom code
+  - up to 600M parameters and 2.5 GB of weights, so they run on a CPU
+- **Pinned:** every model is stored with the exact Hugging Face revision it was added at, so an index always uses the same weights, even if the model changes upstream.
+- **Downloaded on demand:** adding a model only stores its details. The weights are downloaded the first time an index that uses the model is built.
 
 **Principles**
 
-- **Local-first and private.** Single user, runs on localhost.
+- **Local and private.** Single user, runs on localhost. Your documents, chunks and vectors stay on your machine. The only network access is to Hugging Face, to search for models and download their weights once.
 - **Originals stay untouched.** LocalNest only reads your files; it never edits, moves, copies or deletes them.
 - **Measured, not claimed.** Search quality is shown with metrics on a fixed corpus.
+- **Reproducible.** Models are pinned to a revision, and an index's model and chunk size never change after it is created.
 - **Deliberately small.** No authentication, backups, distributed workers or model training in the core release.
+
+**What works today:** browsing and adding files to the corpus, creating and deleting indexes, adding models from Hugging Face, and background jobs. Indexing (parsing, chunking and embedding) is the next milestone; see the roadmap.
 
 ## Architecture
 
 ```mermaid
 flowchart TB
-    ui["React UI, in your browser<br/>Corpus, Indexes, Compare, Evaluate"]
+    ui["React UI, in your browser<br/>Corpus, Indexes, Compare, Evaluate, Models"]
+    hub(["Hugging Face Hub<br/>model search and weights"])
 
     subgraph backend["LocalNest backend: FastAPI, one process"]
-        api["API<br/>corpus, indexes, jobs, search, evaluation"]
+        api["API<br/>corpus, models, indexes, jobs, search, evaluation"]
         worker["Background worker<br/>per index: parse with Docling, chunk, embed"]
         search["Search engine<br/>keyword (FTS5) + semantic (Qdrant), per index"]
         lab["Evaluation<br/>Precision@K, Recall@K, MRR, nDCG"]
@@ -37,34 +50,36 @@ flowchart TB
         files[("Your files<br/>read only")]
         sqlite[("SQLite<br/>source of truth")]
         qdrant[("Qdrant<br/>one collection per index")]
-        models[("Models<br/>cached weights")]
+        models[("Model weights<br/>downloaded once")]
     end
 
     ui -- "HTTP /api, localhost only" --> api
+    api -- "search and add models" --> hub
+    hub -- "weights, first build only" --> models
     api --> worker
     api --> search
     api --> lab
     lab --> search
-    files -- "read once" --> worker
+    files -- "read" --> worker
+    models --> worker
     worker --> sqlite
     worker --> qdrant
-    models --> worker
     search --> sqlite
     search --> qdrant
 ```
 
-Everything runs on your machine: the browser talks to one FastAPI process, its worker reads your files and processes them once for every index, and search reads only from SQLite and Qdrant.
+The browser talks to one FastAPI process. Its worker reads your files and processes them once for every index, and search reads only from SQLite and Qdrant. Hugging Face is contacted only for the Models page and for the first download of a model's weights.
 
-**Where data lives** (all under `%LOCALAPPDATA%\LocalNest` by default):
+**Where data lives** (under `%LOCALAPPDATA%\LocalNest` by default):
 
 - **Your files**: read only, never changed.
-- **SQLite** (`localnest.db`): the corpus, index setups, jobs, chunks per index, query sets and labels. This is the source of truth.
+- **SQLite** (`localnest.db`): the corpus, models, index setups and jobs; later also chunks per index, query sets and labels. This is the source of truth.
 - **Qdrant** (`vectors/`): the embeddings, one collection per index. It can always be rebuilt from SQLite.
-- **Models** (`models/`): downloaded model weights, kept out of Git.
+- **Model weights**: downloaded from Hugging Face the first time they're needed and cached locally.
 
 ## Run locally
 
-You need Python 3.14 or later and Node.js. Clone the repo, then start the backend and the frontend in two terminals.
+You need Python 3.14 or later and Node.js, and an internet connection when you search for or add models. Clone the repo, then start the backend and the frontend in two terminals.
 
 **Backend** (first terminal)
 
@@ -100,4 +115,4 @@ Open http://localhost:5173. The database is created and kept up to date automati
 
 ## Roadmap
 
-![LocalNest roadmap: 1 Foundation and 2 Library Explorer are done; 3a Corpus: catalog and sync is in progress; next come 3b Index setups, 4 Indexing, 5 Search and compare, 6 Evaluation, Release v0.1, 7 More models and 8 C# Lab SDK](docs/images/roadmap.png)
+![LocalNest roadmap: 1 Foundation, 2 Library Explorer and 3 Indexes and models are done; 4 Corpus is in progress; next come 5 Indexing, 6 Search and compare, 7 Evaluation, Release v0.1, 8 Rerankers and local models and 9 C# Lab SDK](docs/images/roadmap.png)

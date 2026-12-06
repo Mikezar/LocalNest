@@ -117,9 +117,3 @@
   color: var(--text-secondary);
   white-space: nowrap;
 }
-
-.footer {
-  padding: 12px 24px;
-  color: var(--text-secondary);
-  border-top: 1px solid var(--border);
-}

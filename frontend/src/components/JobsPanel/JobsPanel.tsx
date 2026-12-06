@@ -96,9 +96,6 @@ export function JobsPanel() {
               </tbody>
             </table>
           </div>
-          <footer className={styles.footer}>
-            {jobs.data.length === 1 ? '1 job' : `${jobs.data.length} jobs`}
-          </footer>
         </>
       )}
     </section>

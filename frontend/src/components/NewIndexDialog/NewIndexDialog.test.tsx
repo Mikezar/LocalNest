@@ -15,8 +15,10 @@ vi.mock('../../api/client', async (importOriginal) => ({
 
 const multilingual = {
   ...miniLm,
-  id: 'intfloat/multilingual-e5-small',
+  id: '5f0c1d2e-0000-4000-8000-000000000002',
+  name: 'intfloat/multilingual-e5-small',
   display_name: 'multilingual-e5-small',
+  is_builtin: false,
   max_tokens: 512,
   languages: ['en', 'ru', 'nl'],
 }
@@ -80,7 +82,7 @@ describe('NewIndexDialog', () => {
 
     expect(createIndex).toHaveBeenCalledWith({
       name: 'Small',
-      embedding_model: miniLm.id,
+      model_id: miniLm.id,
       chunk_max_tokens: 128,
     })
     await vi.waitFor(() => expect(onClose).toHaveBeenCalled())

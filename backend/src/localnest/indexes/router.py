@@ -5,28 +5,12 @@ from fastapi import APIRouter
 from localnest.db.models import Index
 from localnest.db.session import SessionDep
 
-from .catalog import EMBEDDING_MODELS
-from .schemas import CreateIndexRequest, EmbeddingModelResponse, IndexResponse
+from .schemas import CreateIndexRequest, IndexResponse
 from .services import create_index as create_index_service
 from .services import delete_index as delete_index_service
 from .services import get_indexes
 
 router = APIRouter()
-
-
-@router.get("/models")
-def read_models() -> list[EmbeddingModelResponse]:
-
-    return [
-        EmbeddingModelResponse(
-            id=model.id,
-            display_name=model.display_name,
-            dimensions=model.dimensions,
-            max_tokens=model.max_tokens,
-            languages=model.languages,
-        )
-        for model in EMBEDDING_MODELS
-    ]
 
 
 @router.get("/indexes")
@@ -50,8 +34,9 @@ def _map_to_index_response(index: Index) -> IndexResponse:
     return IndexResponse(
         id=str(index.id),
         name=index.name,
-        embedding_model=index.embedding_model,
+        model_id=index.model_id,
+        embedding_model=index.model.name,
         chunk_max_tokens=index.chunk_max_tokens,
-        dimension=index.dimension,
+        dimension=index.model.dimensions,
         created_at=index.created_at,
     )

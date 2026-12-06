@@ -1,8 +1,9 @@
-import { Files, Layers, type LucideIcon } from 'lucide-react'
+import { Boxes, Files, Layers, type LucideIcon } from 'lucide-react'
 import { useState } from 'react'
 
 import { IndexesPanel } from './components/IndexesPanel/IndexesPanel'
 import { JobsButton, JobsDrawer } from './components/JobsDrawer/JobsDrawer'
+import { ModelsPanel } from './components/ModelsPanel/ModelsPanel'
 import { Sidebar } from './components/Sidebar/Sidebar'
 import { useStoredState } from './hooks/useStoredState'
 import { isPage, PAGE_KEY, PAGE_TITLES, type Page } from './lib/pages'
@@ -13,7 +14,7 @@ export const SIDEBAR_COLLAPSED_KEY = 'localnest.sidebarCollapsed'
 
 const isBoolean = (value: unknown): value is boolean => typeof value === 'boolean'
 
-const PAGE_ICONS: Record<Page, LucideIcon> = { corpus: Files, indexes: Layers }
+const PAGE_ICONS: Record<Page, LucideIcon> = { corpus: Files, indexes: Layers, models: Boxes }
 
 export default function App() {
   const [collapsed, setCollapsed] = useStoredState(SIDEBAR_COLLAPSED_KEY, false, isBoolean)
@@ -44,6 +45,11 @@ export default function App() {
         {page === 'indexes' && (
           <div className={styles.page}>
             <IndexesPanel />
+          </div>
+        )}
+        {page === 'models' && (
+          <div className={styles.page}>
+            <ModelsPanel />
           </div>
         )}
       </main>
