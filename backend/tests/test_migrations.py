@@ -6,9 +6,22 @@ from alembic import command
 from alembic.autogenerate import compare_metadata
 from alembic.config import Config
 from alembic.migration import MigrationContext
-from sqlalchemy import create_engine, inspect
+from sqlalchemy import create_engine, inspect, select
+from sqlalchemy.exc import IntegrityError
+from sqlalchemy.orm import Session
 
 from localnest.db.base import Base
+from localnest.db.engine import create_db_engine
+from localnest.db.models import (
+    Chunk,
+    Document,
+    DocumentStatus,
+    Index,
+    IndexDocument,
+    IndexDocumentStatus,
+    Model,
+    utc_now,
+)
 
 
 @pytest.fixture
@@ -37,6 +50,63 @@ def test_document_status_check_matches_the_enum(database_url: str) -> None:
     for value in ["new", "indexed", "stale", "failed", "missing"]:
         assert f"'{value}'" in status_check["sqltext"]
     assert "'pending'" not in status_check["sqltext"]
+
+
+def test_index_document_status_check_matches_the_enum(database_url: str) -> None:
+    engine = create_engine(database_url)
+    checks = inspect(engine).get_check_constraints("index_documents")
+    engine.dispose()
+
+    (status_check,) = [check for check in checks if check["name"] == "index_document_status"]
+    for value in ["pending", "indexed", "failed"]:
+        assert f"'{value}'" in status_check["sqltext"]
+
+
+@pytest.mark.parametrize("child", ["index_document", "chunk"])
+@pytest.mark.parametrize("parent", ["index", "document"])
+def test_indexed_rows_block_deleting_their_index_or_document(
+    database_url: str, child: str, parent: str
+) -> None:
+    # Deletes must go through the services, which also clean up Qdrant.
+    engine = create_db_engine(database_url)
+    with Session(engine) as session:
+        model = session.scalars(select(Model)).first()
+        assert model is not None
+        index = Index(name="idx", model_id=model.id, chunk_max_tokens=128)
+        document = Document(
+            name="a.txt",
+            path_key="c:/a.txt",
+            display_path="C:\\a.txt",
+            extension=".txt",
+            size_bytes=1,
+            status=DocumentStatus.NEW,
+            modified_at_disk=utc_now(),
+        )
+        session.add_all([index, document])
+        session.flush()
+        if child == "index_document":
+            session.add(
+                IndexDocument(
+                    index_id=index.id, document_id=document.id, status=IndexDocumentStatus.PENDING
+                )
+            )
+        else:
+            session.add(
+                Chunk(
+                    index_id=index.id,
+                    document_id=document.id,
+                    text="a",
+                    headings=[],
+                    contextualized_text="a",
+                    ordinal=0,
+                )
+            )
+        session.commit()
+
+        session.delete(index if parent == "index" else document)
+        with pytest.raises(IntegrityError):
+            session.commit()
+    engine.dispose()
 
 
 def test_migrations_downgrade_to_base(

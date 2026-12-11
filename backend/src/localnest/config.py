@@ -34,3 +34,11 @@ class Settings(BaseSettings):
     def database_url(self) -> str:
         # Forward slashes: backslashes in a URL can be read as escapes.
         return f"sqlite:///{self.database_path.as_posix()}"
+
+    @property
+    def vectors_dir(self) -> Path:
+        return self.data_dir / "vectors"
+
+    @property
+    def models_dir(self) -> Path:
+        return self.data_dir / "models"
