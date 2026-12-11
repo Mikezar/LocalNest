@@ -46,6 +46,12 @@ class JobKind(StrEnum):
     INDEX = auto()
 
 
+class IndexDocumentStatus(StrEnum):
+    PENDING = auto()
+    INDEXED = auto()
+    FAILED = auto()
+
+
 def utc_now() -> datetime:
     return datetime.now(UTC)
 
@@ -152,6 +158,34 @@ class Index(Base):
     model: Mapped[Model] = relationship("Model", back_populates="indexes")
 
 
+class IndexDocument(Base):
+    __tablename__ = "index_documents"
+    __table_args__ = (UniqueConstraint("index_id", "document_id"),)
+
+    id: Mapped[uuid.UUID] = mapped_column(Uuid, primary_key=True, default=uuid.uuid4)
+    index_id: Mapped[uuid.UUID] = mapped_column(
+        Uuid, ForeignKey("indexes.id", ondelete="RESTRICT"), nullable=False
+    )
+    document_id: Mapped[uuid.UUID] = mapped_column(
+        Uuid, ForeignKey("documents.id", ondelete="RESTRICT"), nullable=False
+    )
+    status: Mapped[IndexDocumentStatus] = mapped_column(
+        Enum(
+            IndexDocumentStatus,
+            create_constraint=True,
+            name="index_document_status",
+            values_callable=lambda enum_class: [member.value for member in enum_class],
+        ),
+        nullable=False,
+    )
+    error: Mapped[str | None] = mapped_column(String)
+    indexed_at: Mapped[datetime | None] = mapped_column(UtcDateTime)
+    content_hash: Mapped[str | None] = mapped_column(String)
+    chunk_count: Mapped[int | None] = mapped_column(Integer)
+    index: Mapped[Index] = relationship("Index")
+    document: Mapped[Document] = relationship("Document")
+
+
 class Model(Base):
     __tablename__ = "models"
     __table_args__ = (UniqueConstraint("name", "revision"),)
@@ -166,7 +200,25 @@ class Model(Base):
     query_prefix: Mapped[str | None] = mapped_column(String)
     document_prefix: Mapped[str | None] = mapped_column(String)
     revision: Mapped[str] = mapped_column(String, nullable=False)
-    # Shipped with LocalNest and never removable, so the model list is never empty.
     is_builtin: Mapped[bool] = mapped_column(Boolean, nullable=False, default=False)
     added_at: Mapped[datetime] = mapped_column(UtcDateTime, nullable=False, default=utc_now)
     indexes: Mapped[list[Index]] = relationship("Index", back_populates="model")
+
+
+class Chunk(Base):
+    __tablename__ = "chunks"
+    __table_args__ = (UniqueConstraint("index_id", "document_id", "ordinal"),)
+
+    id: Mapped[uuid.UUID] = mapped_column(Uuid, primary_key=True, default=uuid.uuid4)
+    document_id: Mapped[uuid.UUID] = mapped_column(
+        Uuid, ForeignKey("documents.id", ondelete="RESTRICT"), nullable=False
+    )
+    index_id: Mapped[uuid.UUID] = mapped_column(
+        Uuid, ForeignKey("indexes.id", ondelete="RESTRICT"), nullable=False
+    )
+    text: Mapped[str] = mapped_column(String, nullable=False)
+    headings: Mapped[list[str]] = mapped_column(JSON, nullable=False)
+    contextualized_text: Mapped[str] = mapped_column(String, nullable=False)
+    ordinal: Mapped[int] = mapped_column(Integer, nullable=False)
+    document: Mapped[Document] = relationship("Document")
+    index: Mapped[Index] = relationship("Index")
