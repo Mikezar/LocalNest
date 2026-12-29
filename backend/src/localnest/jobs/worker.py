@@ -1,12 +1,11 @@
 import logging
 import threading
-from collections.abc import Callable
+from collections.abc import Callable, Mapping
 
 from sqlalchemy.orm import Session, sessionmaker
 
 from localnest.db.models import Job, JobKind
 from localnest.jobs.queue import claim_next_job, complete_job, fail_job
-from localnest.jobs.scan import run_scan_job
 
 logger = logging.getLogger(__name__)
 
@@ -16,10 +15,15 @@ type JobHandler = Callable[[Session, Job], None]
 class JobWorker:
     """Runs queued jobs one at a time on a single background thread."""
 
-    def __init__(self, session_factory: sessionmaker[Session], poll_interval: float = 1.0) -> None:
+    def __init__(
+        self,
+        session_factory: sessionmaker[Session],
+        handlers: Mapping[JobKind, JobHandler],
+        poll_interval: float = 1.0,
+    ) -> None:
         self._session_factory = session_factory
         self._poll_interval = poll_interval
-        self._handlers: dict[JobKind, JobHandler] = {JobKind.SCAN: run_scan_job}
+        self._handlers = handlers
         self._stop = threading.Event()
         self._thread: threading.Thread | None = None
 

@@ -114,6 +114,10 @@ export interface IndexSetup {
   chunk_max_tokens: number
   dimension: number
   created_at: string
+  /** Build progress over the corpus: pending files are total - indexed - failed. */
+  documents_total: number
+  documents_indexed: number
+  documents_failed: number
 }
 
 export interface CreateIndexRequest {

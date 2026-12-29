@@ -1,16 +1,67 @@
-import { CircleDashed, Layers, Plus, RefreshCw, Trash2 } from 'lucide-react'
+import {
+  CircleAlert,
+  CircleCheck,
+  CircleDashed,
+  Layers,
+  LoaderCircle,
+  Plus,
+  RefreshCw,
+  Trash2,
+} from 'lucide-react'
 import { useState } from 'react'
 
 import type { EmbeddingModel, IndexSetup } from '../../api/types'
 import { useDeleteIndex, useIndexes, useModels } from '../../hooks/useIndexes'
 import { formatDate } from '../../lib/format'
-import { findModel, languagesLabel } from '../../lib/indexes'
+import { findModel, indexBuildState, languagesLabel } from '../../lib/indexes'
 import { EmptyState } from '../EmptyState/EmptyState'
 import { ErrorCard } from '../ErrorCard/ErrorCard'
 import { NewIndexDialog } from '../NewIndexDialog/NewIndexDialog'
 import { StatusBadge } from '../StatusBadge/StatusBadge'
 import table from '../../styles/tablePanel.module.css'
 import styles from './IndexesPanel.module.css'
+
+function IndexStatus({ index }: { index: IndexSetup }) {
+  const { documents_total: total, documents_indexed: indexed, documents_failed: failed } = index
+  switch (indexBuildState(index)) {
+    case 'empty':
+      return (
+        <StatusBadge
+          tone="idle"
+          icon={CircleDashed}
+          label="No documents"
+          title="Add files to the corpus to build this index"
+        />
+      )
+    case 'building':
+      return (
+        <StatusBadge
+          tone="active"
+          icon={LoaderCircle}
+          label={`Indexing ${indexed + failed} of ${total}`}
+          spin
+        />
+      )
+    case 'partial':
+      return (
+        <StatusBadge
+          tone="warning"
+          icon={CircleAlert}
+          label={`Built · ${failed} failed`}
+          title={`${indexed} of ${total} files indexed; ${failed} couldn't be read`}
+        />
+      )
+    case 'built':
+      return (
+        <StatusBadge
+          tone="done"
+          icon={CircleCheck}
+          label="Built"
+          title={`${total} ${total === 1 ? 'file' : 'files'} indexed`}
+        />
+      )
+  }
+}
 
 interface IndexRowProps {
   index: IndexSetup
@@ -47,12 +98,7 @@ function IndexRow({
       <td className={table.secondary}>{index.chunk_max_tokens} tokens</td>
       <td className={table.secondary}>{index.dimension}</td>
       <td>
-        <StatusBadge
-          tone="idle"
-          icon={CircleDashed}
-          label="Not built yet"
-          title="Indexing the corpus comes in the next milestone"
-        />
+        <IndexStatus index={index} />
       </td>
       <td className={table.secondary}>{formatDate(index.created_at)}</td>
       <td className={styles.actions}>

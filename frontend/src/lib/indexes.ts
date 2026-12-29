@@ -1,4 +1,4 @@
-import type { EmbeddingModel } from '../api/types'
+import type { EmbeddingModel, IndexSetup } from '../api/types'
 
 /**
  * The chunk sizes offered for a new index. Coarse steps on purpose: indexes are compared at
@@ -26,4 +26,14 @@ export function suggestedName(model: EmbeddingModel | null, chunkTokens: number)
 /** The offered chunk sizes the model can take, smallest first. */
 export function chunkSizesFor(model: EmbeddingModel | null): number[] {
   return model ? CHUNK_SIZES.filter((size) => size <= model.max_tokens) : []
+}
+
+export type IndexBuildState = 'empty' | 'building' | 'built' | 'partial'
+
+/** Where an index's build stands, from its document counts. */
+export function indexBuildState(index: IndexSetup): IndexBuildState {
+  const done = index.documents_indexed + index.documents_failed
+  if (index.documents_total === 0) return 'empty'
+  if (done < index.documents_total) return 'building'
+  return index.documents_failed > 0 ? 'partial' : 'built'
 }

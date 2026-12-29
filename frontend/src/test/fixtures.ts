@@ -149,6 +149,9 @@ export function anIndex(overrides: Partial<IndexSetup> = {}): IndexSetup {
     chunk_max_tokens: 256,
     dimension: 384,
     created_at: '2026-12-02T19:08:42+00:00',
+    documents_total: 3,
+    documents_indexed: 3,
+    documents_failed: 0,
     ...overrides,
   }
 }

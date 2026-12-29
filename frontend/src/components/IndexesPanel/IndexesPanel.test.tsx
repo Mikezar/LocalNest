@@ -32,7 +32,19 @@ describe('IndexesPanel', () => {
     expect(cells[1]).toHaveTextContent('English')
     expect(cells[2]).toHaveTextContent('256 tokens')
     expect(cells[3]).toHaveTextContent('384')
-    expect(cells[4]).toHaveTextContent('Not built yet')
+    expect(cells[4]).toHaveTextContent('Built')
+  })
+
+  it.each([
+    [{ documents_total: 0, documents_indexed: 0, documents_failed: 0 }, 'No documents'],
+    [{ documents_total: 214, documents_indexed: 118, documents_failed: 2 }, 'Indexing 120 of 214'],
+    [{ documents_total: 5, documents_indexed: 3, documents_failed: 2 }, 'Built · 2 failed'],
+    [{ documents_total: 5, documents_indexed: 5, documents_failed: 0 }, 'Built'],
+  ])('shows the build progress %o as "%s"', async (counts, label) => {
+    vi.mocked(getIndexes).mockResolvedValue([anIndex(counts)])
+    renderWithProviders(<IndexesPanel />)
+    await screen.findByText('MiniLM · 256')
+    expect(within(rows()[0]).getAllByRole('cell')[4]).toHaveTextContent(label)
   })
 
   it('shows the raw model id when the catalog no longer lists it', async () => {

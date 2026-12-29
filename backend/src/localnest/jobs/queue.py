@@ -37,6 +37,19 @@ def claim_next_job(session: Session, kinds: Collection[JobKind]) -> Job | None:
     return session.get(Job, job_id, populate_existing=True)
 
 
+def requeue_interrupted_jobs(session: Session) -> None:
+    """Put jobs left running by a crash or shutdown back in the queue, before the worker starts.
+
+    Scan jobs commit nothing until they finish, and index jobs skip the files they finished.
+    """
+    session.execute(
+        update(Job)
+        .where(Job.status == JobStatus.RUNNING)
+        .values(status=JobStatus.QUEUED, started_at=None)
+    )
+    session.commit()
+
+
 def complete_job(job: Job) -> None:
     """Mark a running job as completed."""
     _ensure_job_running(job)

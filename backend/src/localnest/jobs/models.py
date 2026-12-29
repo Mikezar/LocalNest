@@ -8,4 +8,4 @@ class ScanJobPayload:
 
 @dataclass
 class IndexJobPayload:
-    scan_job_id: str
+    index_id: str

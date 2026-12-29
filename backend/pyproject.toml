@@ -49,4 +49,5 @@ mypy_path = "src"
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
-addopts = "-v"
+addopts = "-v -m 'not slow'"
+markers = ["slow: uses real models and Docling; run with `pytest -m slow`"]

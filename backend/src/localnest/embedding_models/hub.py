@@ -4,10 +4,11 @@ import json
 from collections.abc import Generator
 from contextlib import contextmanager
 from dataclasses import dataclass
+from pathlib import Path
 from typing import Any
 
 import httpx
-from huggingface_hub import HfApi, hf_hub_download
+from huggingface_hub import HfApi, hf_hub_download, snapshot_download, try_to_load_from_cache
 from huggingface_hub.errors import (
     EntryNotFoundError,
     HfHubHTTPError,
@@ -21,6 +22,13 @@ from .errors import HubModelNotFoundError, HubUnavailableError
 from .suitability import ALLOWED_LICENSES, EMBEDDING_PIPELINES, MAX_PARAMETERS, ModelFacts
 
 LIBRARY = "sentence-transformers"
+
+# What sentence-transformers loads besides the weights: configuration, tokenizer and vocabulary.
+# The ONNX, OpenVINO, TensorFlow and Rust copies of the weights in many repos are never fetched.
+MODEL_FILE_PATTERNS = ["*.json", "*.txt", "*.model"]
+# A model counts as downloaded when these and one of the weight files are cached.
+REQUIRED_FILES = ["modules.json", "config.json"]
+WEIGHT_FILES = ["model.safetensors", "model.safetensors.index.json", "pytorch_model.bin"]
 
 KNOWN_PROMPTS: dict[str, tuple[str | None, str | None]] = {
     "intfloat/e5-": ("query: ", "passage: "),
@@ -137,6 +145,30 @@ def fetch_model_facts(name: str) -> ModelFacts:
     )
 
 
+def download_model(name: str, revision: str, cache_dir: Path) -> None:
+    """Download the files sentence-transformers needs to load the model, at that revision."""
+    with _translate_errors(name):
+        info = HfApi().model_info(name, revision=revision)
+        snapshot_download(
+            name,
+            revision=revision,
+            cache_dir=cache_dir,
+            allow_patterns=[*MODEL_FILE_PATTERNS, *_weight_files(info)],
+        )
+
+
+def is_model_downloaded(name: str, revision: str, cache_dir: Path) -> bool:
+    """Whether the model can be loaded offline from `cache_dir`. Never contacts Hugging Face."""
+
+    def cached(filename: str) -> bool:
+        found = try_to_load_from_cache(name, filename, cache_dir=cache_dir, revision=revision)
+        return isinstance(found, str)
+
+    return all(cached(file) for file in REQUIRED_FILES) and any(
+        cached(file) for file in WEIGHT_FILES
+    )
+
+
 def _calculate_size(safetensors: SafeTensorsInfo) -> int:
     size = 0
     for type, count in safetensors.parameters.items():
@@ -204,7 +236,12 @@ def _languages(info: ModelInfo) -> list[str]:
 
 def _weights_size(info: ModelInfo) -> int:
     """Bytes of the model weights at the root of the repository."""
-    root_files = [file for file in info.siblings or [] if "/" not in file.rfilename]
-    safetensors = [file for file in root_files if file.rfilename.endswith(".safetensors")]
-    weights = safetensors or [file for file in root_files if file.rfilename.endswith(".bin")]
-    return sum(file.size or 0 for file in weights)
+    weights = set(_weight_files(info))
+    return sum(file.size or 0 for file in info.siblings or [] if file.rfilename in weights)
+
+
+def _weight_files(info: ModelInfo) -> list[str]:
+    """The weight files at the root of the repository: safetensors if there are any, else .bin."""
+    root_files = [file.rfilename for file in info.siblings or [] if "/" not in file.rfilename]
+    safetensors = [file for file in root_files if file.endswith(".safetensors")]
+    return safetensors or [file for file in root_files if file.endswith(".bin")]

@@ -7,7 +7,11 @@ from sqlalchemy import func, select
 from sqlalchemy.orm import Session, sessionmaker
 
 from localnest.db.models import Document, DocumentStatus, Job, JobKind, JobStatus, utc_now
+from localnest.jobs.scan import run_scan_job
 from localnest.jobs.worker import JobWorker
+
+# The worker tests run real scan jobs; index jobs are tested in test_index_job.py.
+SCAN_ONLY = {JobKind.SCAN: run_scan_job}
 
 
 def queue_scan(session_factory: sessionmaker[Session], path: Path) -> Job:
@@ -32,7 +36,7 @@ def count_documents(session_factory: sessionmaker[Session]) -> int:
 
 @pytest.fixture
 def worker(session_factory: sessionmaker[Session]) -> Iterator[JobWorker]:
-    worker = JobWorker(session_factory, poll_interval=0.05)
+    worker = JobWorker(session_factory, SCAN_ONLY, poll_interval=0.05)
     yield worker
     worker.stop(timeout=2)
 
@@ -81,7 +85,7 @@ def test_failed_job_records_error_and_keeps_no_partial_work(
 
 
 def test_handler_changes_are_rolled_back_when_it_fails(
-    worker: JobWorker, session_factory: sessionmaker[Session], folder: Path
+    session_factory: sessionmaker[Session], folder: Path
 ) -> None:
     def add_document_then_fail(session: Session, job: Job) -> None:
         session.add(
@@ -98,7 +102,7 @@ def test_handler_changes_are_rolled_back_when_it_fails(
         session.flush()
         raise RuntimeError("boom")
 
-    worker._handlers[JobKind.SCAN] = add_document_then_fail
+    worker = JobWorker(session_factory, {JobKind.SCAN: add_document_then_fail})
     job = queue_scan(session_factory, folder)
 
     worker.run_job()
@@ -148,7 +152,7 @@ def test_started_worker_processes_jobs_in_the_background(
 def test_stop_wakes_the_worker_without_waiting_for_the_poll_interval(
     session_factory: sessionmaker[Session],
 ) -> None:
-    worker = JobWorker(session_factory, poll_interval=30)
+    worker = JobWorker(session_factory, SCAN_ONLY, poll_interval=30)
     worker.start()
 
     started = time.monotonic()

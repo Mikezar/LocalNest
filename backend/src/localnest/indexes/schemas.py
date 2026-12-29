@@ -19,3 +19,6 @@ class IndexResponse(BaseModel):
     chunk_max_tokens: int
     dimension: int
     created_at: datetime
+    documents_total: int
+    documents_indexed: int
+    documents_failed: int

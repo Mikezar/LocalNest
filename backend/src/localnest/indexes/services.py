@@ -1,9 +1,9 @@
 import uuid
 
-from sqlalchemy import select
+from sqlalchemy import delete, select
 from sqlalchemy.orm import Session, selectinload
 
-from localnest.db.models import Index, Model
+from localnest.db.models import Chunk, Index, IndexDocument, Model
 from localnest.indexes.errors import (
     IncorrectChunkSizeError,
     IndexAlreadyExistsError,
@@ -11,6 +11,8 @@ from localnest.indexes.errors import (
     ModelNotFoundError,
 )
 from localnest.indexes.schemas import CreateIndexRequest
+from localnest.indexing.services import queue_whole_corpus
+from localnest.indexing.vectors import VectorStore
 
 MIN_CHUNK_TOKENS = 64
 
@@ -39,14 +41,19 @@ def create_index(session: Session, request: CreateIndexRequest) -> Index:
 
     new_index = Index(name=request.name, model=model, chunk_max_tokens=request.chunk_max_tokens)
     session.add(new_index)
+    session.flush()
+    queue_whole_corpus(session, new_index.id)
     session.commit()
     return new_index
 
 
-def delete_index(session: Session, id: uuid.UUID) -> None:
+def delete_index(session: Session, vector_store: VectorStore, id: uuid.UUID) -> None:
     index = session.get(Index, id)
     if index is None:
         raise IndexNotFoundError(id)
 
+    session.execute(delete(Chunk).where(Chunk.index_id == id))
+    session.execute(delete(IndexDocument).where(IndexDocument.index_id == id))
     session.delete(index)
     session.commit()
+    vector_store.drop_collection(id)
