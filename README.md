@@ -30,7 +30,7 @@ Rather than assuming one search setup is best, LocalNest lets you test it on you
 - **Reproducible.** Models are pinned to a revision, and an index's model and chunk size never change after it is created.
 - **Deliberately small.** No authentication, backups, distributed workers or model training in the core release.
 
-**What works today:** browsing and adding files to the corpus, creating and deleting indexes, adding models from Hugging Face, and background jobs. Indexing (parsing, chunking and embedding) is the next milestone; see the roadmap.
+**What works today:** adding files to the corpus, creating indexes and building them in the background (parsing, chunking and embedding every file), seeing each file's status and chunks per index, and adding models from Hugging Face. Search and compare is the next milestone; see the roadmap.
 
 ## Architecture
 
@@ -73,7 +73,7 @@ The browser talks to one FastAPI process. Its worker reads your files and proces
 **Where data lives** (under `%LOCALAPPDATA%\LocalNest` by default):
 
 - **Your files**: read only, never changed.
-- **SQLite** (`localnest.db`): the corpus, models, index setups and jobs; later also chunks per index, query sets and labels. This is the source of truth.
+- **SQLite** (`localnest.db`): the corpus, models, index setups, jobs, and each index's chunks and per-file status; later also query sets and labels. This is the source of truth.
 - **Qdrant** (`vectors/`): the embeddings, one collection per index. It can always be rebuilt from SQLite.
 - **Model weights**: downloaded from Hugging Face the first time they're needed and cached locally.
 
@@ -115,4 +115,4 @@ Open http://localhost:5173. The database is created and kept up to date automati
 
 ## Roadmap
 
-![LocalNest roadmap: 1 Foundation, 2 Library Explorer and 3 Indexes and models are done; 4 Corpus is in progress; next come 5 Indexing, 6 Search and compare, 7 Evaluation, Release v0.1, 8 Rerankers and local models and 9 C# Lab SDK](docs/images/roadmap.png)
+![LocalNest roadmap: 1 Foundation, 2 Library Explorer and 3 Indexes and models are done; 4 Corpus and 5 Indexing are in progress; next comes 6 Search and compare, then 7 Evaluation, Release v0.1, 8 Rerankers and local models and 9 C# Lab SDK](docs/images/roadmap.png)
