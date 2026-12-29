@@ -1,0 +1,113 @@
+.backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 100;
+  display: flex;
+  justify-content: flex-end;
+  background: rgb(15 27 45 / 35%);
+}
+
+.panel {
+  width: min(1100px, 100%);
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+  background: var(--bg);
+  box-shadow: -12px 0 40px rgb(16 24 40 / 20%);
+}
+
+.header {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 18px 24px;
+  background: var(--card);
+  border-bottom: 1px solid var(--divider);
+}
+
+.title {
+  margin: 0;
+  font-size: 20px;
+}
+
+.subtitle {
+  margin: 4px 0 0;
+  color: var(--text-secondary);
+}
+
+.close {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  padding: 0;
+  border: 0;
+  border-radius: var(--radius-sm);
+  background: transparent;
+  color: var(--text-secondary);
+}
+
+.close:hover {
+  background: var(--bg);
+  color: var(--text);
+}
+
+/* Fills the panel; the tree and the details scroll inside their own panes. */
+.body {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  padding: 16px 24px 24px;
+  overflow: auto;
+}
+
+.panes {
+  flex: 1;
+  display: grid;
+  grid-template-columns: minmax(0, 1.4fr) minmax(320px, 1fr);
+  /* One row as tall as the space left, not as tall as the tree. */
+  grid-template-rows: minmax(0, 1fr);
+  gap: 16px;
+  min-height: 420px;
+}
+
+.pane {
+  background: var(--card);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  box-shadow: var(--shadow);
+  min-height: 0;
+  overflow: auto;
+}
+
+/* Summary and search stay visible while the tree scrolls under them. */
+.treeHeader {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  background: var(--card);
+}
+
+/* Scan totals, quietly above the tree they describe. */
+.summary {
+  margin: 0;
+  padding: 14px 16px 0;
+  color: var(--text-secondary);
+  font-size: 13px;
+}
+
+@media (max-width: 900px) {
+  /* Stacked panes: each keeps its own scroll, the panel scrolls between them. */
+  .panes {
+    grid-template-columns: 1fr;
+    grid-template-rows: none;
+  }
+
+  .pane {
+    max-height: 70vh;
+  }
+}

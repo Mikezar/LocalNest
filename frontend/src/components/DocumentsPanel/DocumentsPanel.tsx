@@ -1,4 +1,4 @@
-import { Library, SearchX } from 'lucide-react'
+import { Library, Plus, SearchX } from 'lucide-react'
 import { useEffect, useMemo, useRef, useState } from 'react'
 
 import type { IndexedDocument } from '../../api/types'
@@ -36,21 +36,27 @@ function matches(document: IndexedDocument, query: string, status: StatusFilter)
 }
 
 interface DocumentsPanelProps {
-  /** A document to select, scroll to and focus, e.g. when opened from Browse. */
+  /** A document to select, scroll to and focus, e.g. when opened from Add files. */
   highlightId?: string | null
+  /** Opens Add files. */
+  onAddFiles?(): void
 }
 
-export function DocumentsPanel({ highlightId = null }: DocumentsPanelProps) {
+export function DocumentsPanel({ highlightId = null, onAddFiles }: DocumentsPanelProps) {
   const documents = useDocuments()
   const [query, setQuery] = useState('')
   const [status, setStatus] = useState<StatusFilter>('all')
   const highlightRef = useRef<HTMLTableRowElement>(null)
   const [selectedId, setSelectedId] = useState<string | null>(highlightId)
   const [shownHighlight, setShownHighlight] = useState(highlightId)
-  // Opening a document from Browse selects it, even when this tab was already open.
+  // A document opened from Add files is selected, and the filters cleared so it shows.
   if (highlightId !== shownHighlight) {
     setShownHighlight(highlightId)
-    if (highlightId) setSelectedId(highlightId)
+    if (highlightId) {
+      setSelectedId(highlightId)
+      setQuery('')
+      setStatus('all')
+    }
   }
 
   const sorted = useMemo(() => [...(documents.data ?? [])].sort(byName), [documents.data])
@@ -59,7 +65,7 @@ export function DocumentsPanel({ highlightId = null }: DocumentsPanelProps) {
   const selected = sorted.find((document) => document.id === selectedId) ?? null
   const indexes = useDocumentIndexes(selected?.id ?? null)
 
-  // Bring the document opened from Browse into view once the list has loaded.
+  // Bring the document opened from Add files into view once the list has loaded.
   const loaded = documents.isSuccess
   useEffect(() => {
     const row = highlightRef.current
@@ -75,11 +81,17 @@ export function DocumentsPanel({ highlightId = null }: DocumentsPanelProps) {
           <h2 id="documents-title" className={styles.title}>
             Corpus files
           </h2>
-          <p className={styles.subtitle}>
-            Corpus contains all added documents that are used for building indexes.
-          </p>
+          <p className={styles.subtitle}>Every file your indexes are built from.</p>
         </div>
-        <RefreshButton onRefresh={() => documents.refetch()} />
+        <div className={local.actions}>
+          <RefreshButton onRefresh={() => documents.refetch()} />
+          {onAddFiles && (
+            <button type="button" className={local.primary} onClick={onAddFiles}>
+              <Plus size={16} aria-hidden="true" />
+              Add files
+            </button>
+          )}
+        </div>
       </header>
 
       {documents.isPending ? (
@@ -89,8 +101,15 @@ export function DocumentsPanel({ highlightId = null }: DocumentsPanelProps) {
       ) : sorted.length === 0 ? (
         <EmptyState
           icon={Library}
-          message="No files added yet. Select a file or folder in Browse files and add it."
-        />
+          message="No files yet. Add documents from your disks to build indexes from them."
+        >
+          {onAddFiles && (
+            <button type="button" className={local.primary} onClick={onAddFiles}>
+              <Plus size={16} aria-hidden="true" />
+              Add files
+            </button>
+          )}
+        </EmptyState>
       ) : (
         <>
           <div className={local.filters}>

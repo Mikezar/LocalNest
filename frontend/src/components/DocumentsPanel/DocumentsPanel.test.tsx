@@ -58,7 +58,20 @@ describe('DocumentsPanel', () => {
   it('explains how to add files when none are added', async () => {
     vi.mocked(getDocuments).mockResolvedValue([])
     renderWithProviders(<DocumentsPanel />)
-    expect(await screen.findByText(/No files added yet/)).toBeInTheDocument()
+    expect(await screen.findByText(/No files yet/)).toBeInTheDocument()
+  })
+
+  it('offers Add files in the header and in the empty state', async () => {
+    vi.mocked(getDocuments).mockResolvedValue([])
+    const onAddFiles = vi.fn()
+    const user = userEvent.setup()
+    renderWithProviders(<DocumentsPanel onAddFiles={onAddFiles} />)
+    await screen.findByText(/No files yet/)
+    const buttons = screen.getAllByRole('button', { name: 'Add files' })
+    expect(buttons).toHaveLength(2)
+    await user.click(buttons[0])
+    await user.click(buttons[1])
+    expect(onAddFiles).toHaveBeenCalledTimes(2)
   })
 
   it('lists documents from every folder, sorted by name', async () => {
@@ -121,7 +134,7 @@ describe('DocumentsPanel', () => {
     vi.mocked(getDocuments).mockResolvedValue([])
     renderWithProviders(<DocumentsPanel />)
     await user.click(await screen.findByRole('button', { name: 'Retry' }))
-    expect(await screen.findByText(/No files added yet/)).toBeInTheDocument()
+    expect(await screen.findByText(/No files yet/)).toBeInTheDocument()
   })
 })
 

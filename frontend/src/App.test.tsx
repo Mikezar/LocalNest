@@ -31,7 +31,7 @@ describe('App', () => {
   it('opens on the Corpus page', () => {
     renderWithProviders(<App />)
     expect(screen.getByRole('heading', { name: 'Corpus', level: 1 })).toBeInTheDocument()
-    expect(screen.getByRole('tab', { name: 'Browse files' })).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Add files' })).toBeInTheDocument()
   })
 
   it('switches pages from the sidebar and remembers the page', async () => {
