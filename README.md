@@ -115,4 +115,4 @@ Open http://localhost:5173. The database is created and kept up to date automati
 
 ## Roadmap
 
-![LocalNest roadmap: 1 Foundation, 2 Library Explorer and 3 Indexes and models are done; 4 Corpus and 5 Indexing are in progress; next comes 6 Search and compare, then 7 Evaluation, Release v0.1, 8 Rerankers and local models and 9 C# Lab SDK](docs/images/roadmap.png)
+![LocalNest roadmap: 1 Foundation, 2 Library Explorer and 3 Indexes and models are done; 4 Corpus and 5 Indexing are in progress; next comes 6 Search and compare, then 7 Evaluation, Release v0.1, 8 Rerankers and local models and 9 C# Lab SDK](docs/images/roadmap-2026-12-29.png)
