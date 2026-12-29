@@ -115,7 +115,7 @@ describe('DetailsPane', () => {
         onShowInIndex={onShowInIndex}
       />,
     )
-    await user.click(screen.getByRole('button', { name: 'View in Added files' }))
+    await user.click(screen.getByRole('button', { name: 'View in Corpus files' }))
     expect(onShowInIndex).toHaveBeenCalledWith(document)
   })
 
@@ -135,10 +135,10 @@ describe('DetailsPane', () => {
       screen.getByText(`2 documents, last added with “Knowledge” ${formatDate(job.created_at)}`),
     ).toBeInTheDocument()
     expect(screen.getByRole('button', { name: 'All added' })).toBeDisabled()
-    expect(screen.queryByRole('button', { name: 'View in Added files' })).not.toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: 'View in Corpus files' })).not.toBeInTheDocument()
   })
 
-  it('shows the Added files link only for an added file, next to the button', () => {
+  it('shows the Corpus files link only for an added file, next to the button', () => {
     render(
       <DetailsPane
         node={fastApi}
@@ -148,7 +148,7 @@ describe('DetailsPane', () => {
         onShowInIndex={vi.fn()}
       />,
     )
-    const link = screen.getByRole('button', { name: 'View in Added files' })
+    const link = screen.getByRole('button', { name: 'View in Corpus files' })
     expect(link.parentElement).toBe(screen.getByRole('button', { name: 'Added' }).parentElement)
   })
 

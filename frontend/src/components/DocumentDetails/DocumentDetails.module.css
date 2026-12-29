@@ -1,0 +1,6 @@
+/* The Details tab keeps the pane's spacing between its fields and the Indexes section. */
+.detailsTab {
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+}

@@ -35,6 +35,18 @@ def get_indexed_documents(session: Session, document_id: uuid.UUID) -> list[Inde
     )
 
 
+def get_indexed_chunks(
+    session: Session, index_id: uuid.UUID, document_id: uuid.UUID
+) -> list[Chunk]:
+    return list(
+        session.scalars(
+            select(Chunk)
+            .where(Chunk.index_id == index_id, Chunk.document_id == document_id)
+            .order_by(Chunk.ordinal)
+        )
+    )
+
+
 def create_index(session: Session, request: CreateIndexRequest) -> Index:
     index = session.scalar(select(Index).where(Index.name == request.name))
 

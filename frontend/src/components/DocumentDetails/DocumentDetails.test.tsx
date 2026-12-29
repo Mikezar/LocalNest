@@ -4,7 +4,14 @@ import { describe, expect, it, vi } from 'vitest'
 
 import { DocumentDetails } from './DocumentDetails'
 import { formatDate } from '../../lib/format'
+import { getDocumentChunks } from '../../api/client'
 import { aDocument, aDocumentIndex } from '../../test/fixtures'
+import { renderWithProviders } from '../../test/utils'
+
+vi.mock('../../api/client', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('../../api/client')>()),
+  getDocumentChunks: vi.fn(),
+}))
 
 describe('DocumentDetails', () => {
   it('shows where the document is and when it was added', () => {
@@ -50,6 +57,31 @@ describe('DocumentDetails', () => {
   it('says when the document is in no index yet', () => {
     render(<DocumentDetails document={aDocument()} indexes={[]} onClose={vi.fn()} />)
     expect(screen.getByText('Not in any index yet.')).toBeInTheDocument()
+  })
+
+  it('offers chunks only from the indexes that have the file', async () => {
+    vi.mocked(getDocumentChunks).mockResolvedValue([])
+    const user = userEvent.setup()
+    renderWithProviders(
+      <DocumentDetails
+        document={aDocument()}
+        onClose={vi.fn()}
+        indexes={[
+          aDocumentIndex(),
+          aDocumentIndex({ index_id: 'b', index_name: 'MiniLM · 512', status: 'pending' }),
+        ]}
+      />,
+    )
+
+    await user.click(screen.getByRole('tab', { name: 'Chunks' }))
+
+    const picker = screen.getByRole('combobox', { name: 'Index' })
+    expect(
+      within(picker)
+        .getAllByRole('option')
+        .map((option) => option.textContent),
+    ).toEqual(['MiniLM · 256'])
+    expect(screen.getByRole('tab', { name: 'Chunks' })).toHaveAttribute('aria-selected', 'true')
   })
 
   it('closes', async () => {

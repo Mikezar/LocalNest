@@ -192,4 +192,17 @@ describe('DocumentsPanel status descriptions', () => {
     const details = await screen.findByRole('complementary', { name: 'Document details' })
     expect(within(details).getByRole('heading', { name: 'Saga.md' })).toBeInTheDocument()
   })
+
+  it('moves the selection away from the document opened from Browse', async () => {
+    vi.mocked(getDocuments).mockResolvedValue([saga, fastApi])
+    const user = userEvent.setup()
+    renderWithProviders(<DocumentsPanel highlightId="saga" />)
+    expect(await screen.findByRole('row', { current: true })).toHaveTextContent('Saga.md')
+
+    await user.click(screen.getByRole('button', { name: 'FastAPI.pdf' }))
+    expect(screen.getByRole('row', { current: true })).toHaveTextContent('FastAPI.pdf')
+
+    await user.click(screen.getByRole('button', { name: 'Close details' }))
+    expect(screen.queryByRole('row', { current: true })).not.toBeInTheDocument()
+  })
 })

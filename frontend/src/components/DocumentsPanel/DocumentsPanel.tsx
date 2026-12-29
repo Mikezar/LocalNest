@@ -1,4 +1,4 @@
-import { Library, RefreshCw, SearchX } from 'lucide-react'
+import { Library, SearchX } from 'lucide-react'
 import { useEffect, useMemo, useRef, useState } from 'react'
 
 import type { IndexedDocument } from '../../api/types'
@@ -17,6 +17,7 @@ import { EmptyState } from '../EmptyState/EmptyState'
 import { ErrorCard } from '../ErrorCard/ErrorCard'
 import { FileIcon } from '../FileIcon/FileIcon'
 import { DocumentIndexingBadge, DocumentStatusBadge } from '../StatusBadge/StatusBadge'
+import { RefreshButton } from '../RefreshButton/RefreshButton'
 import local from './DocumentsPanel.module.css'
 import styles from '../../styles/tablePanel.module.css'
 
@@ -35,7 +36,7 @@ function matches(document: IndexedDocument, query: string, status: StatusFilter)
 }
 
 interface DocumentsPanelProps {
-  /** A document to highlight, scroll to and open, e.g. when opened from Browse. */
+  /** A document to select, scroll to and focus, e.g. when opened from Browse. */
   highlightId?: string | null
 }
 
@@ -58,7 +59,7 @@ export function DocumentsPanel({ highlightId = null }: DocumentsPanelProps) {
   const selected = sorted.find((document) => document.id === selectedId) ?? null
   const indexes = useDocumentIndexes(selected?.id ?? null)
 
-  // Bring the highlighted row into view once the list has loaded.
+  // Bring the document opened from Browse into view once the list has loaded.
   const loaded = documents.isSuccess
   useEffect(() => {
     const row = highlightRef.current
@@ -72,16 +73,13 @@ export function DocumentsPanel({ highlightId = null }: DocumentsPanelProps) {
       <header className={styles.header}>
         <div>
           <h2 id="documents-title" className={styles.title}>
-            Added files
+            Corpus files
           </h2>
           <p className={styles.subtitle}>
             Corpus contains all added documents that are used for building indexes.
           </p>
         </div>
-        <button type="button" className={styles.button} onClick={() => void documents.refetch()}>
-          <RefreshCw size={16} aria-hidden="true" />
-          Refresh
-        </button>
+        <RefreshButton onRefresh={() => documents.refetch()} />
       </header>
 
       {documents.isPending ? (
@@ -122,7 +120,7 @@ export function DocumentsPanel({ highlightId = null }: DocumentsPanelProps) {
           {shown.length === 0 ? (
             <EmptyState icon={SearchX} message="No documents match these filters." />
           ) : (
-            <div className={selected ? local.split : undefined}>
+            <div className={selected ? `${local.body} ${local.split}` : local.body}>
               <div className={styles.tableWrap}>
                 <table className={styles.table}>
                   <thead>
@@ -139,8 +137,7 @@ export function DocumentsPanel({ highlightId = null }: DocumentsPanelProps) {
                       <tr
                         key={document.id}
                         ref={document.id === highlightId ? highlightRef : undefined}
-                        data-highlighted={document.id === highlightId ? 'true' : undefined}
-                        aria-current={document.id === highlightId ? 'true' : undefined}
+                        aria-current={document.id === selectedId ? 'true' : undefined}
                         tabIndex={document.id === highlightId ? -1 : undefined}
                         className={
                           document.id === selectedId ? `${local.row} ${local.selected}` : local.row

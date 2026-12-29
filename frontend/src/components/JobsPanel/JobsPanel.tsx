@@ -1,4 +1,4 @@
-import { ListChecks, RefreshCw } from 'lucide-react'
+import { ListChecks } from 'lucide-react'
 
 import type { Job } from '../../api/types'
 import { useJobs } from '../../hooks/useJobs'
@@ -14,6 +14,7 @@ import {
 import { EmptyState } from '../EmptyState/EmptyState'
 import { ErrorCard } from '../ErrorCard/ErrorCard'
 import { JobStatusBadge } from '../StatusBadge/StatusBadge'
+import { RefreshButton } from '../RefreshButton/RefreshButton'
 import styles from '../../styles/tablePanel.module.css'
 
 function JobRow({ job }: { job: Job }) {
@@ -61,10 +62,7 @@ export function JobsPanel() {
             {active > 0 && ` · ${active} in progress`}
           </p>
         </div>
-        <button type="button" className={styles.button} onClick={() => void jobs.refetch()}>
-          <RefreshCw size={16} aria-hidden="true" />
-          Refresh
-        </button>
+        <RefreshButton onRefresh={() => jobs.refetch()} />
       </header>
 
       {jobs.isPending ? (

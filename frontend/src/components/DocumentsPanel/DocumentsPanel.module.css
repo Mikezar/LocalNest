@@ -2,21 +2,29 @@
   display: flex;
   gap: 12px;
   padding: 12px 24px;
-  border-bottom: 1px solid var(--border);
+  border-bottom: 1px solid var(--divider);
 }
 
 .search,
 .select {
   padding: 8px 12px;
-  border: 1px solid var(--border);
+  border: 1px solid var(--control-border);
   border-radius: var(--radius-sm);
   background: var(--card);
   color: var(--text);
+  box-shadow: var(--shadow-xs);
 }
 
 .search {
   flex: 1;
   min-width: 0;
+}
+
+.search:focus-visible,
+.select:focus-visible {
+  outline: none;
+  border-color: var(--primary);
+  box-shadow: var(--focus-ring);
 }
 
 .document {
@@ -29,24 +37,37 @@
   min-width: 0;
 }
 
+/* Fills the rest of the card; the list and the details each scroll on their own. */
+.body {
+  flex: 1;
+  min-height: 0;
+  display: grid;
+  grid-template-rows: minmax(0, 1fr);
+}
+
 /* The list and the selected document's details, side by side. */
 .split {
-  display: grid;
   grid-template-columns: minmax(0, 1.4fr) minmax(320px, 1fr);
-  align-items: start;
 }
 
 .pane {
-  border-left: 1px solid var(--border);
+  border-left: 1px solid var(--divider);
   min-width: 0;
+  overflow: auto;
 }
 
 .row {
   cursor: pointer;
 }
 
-.row.selected {
-  background: var(--primary-light);
+/* Stays marked while hovered: the shared row hover would otherwise win. */
+.row.selected,
+.row.selected:hover {
+  background: var(--selected-row-bg);
+}
+
+.row.selected td:first-child {
+  box-shadow: inset 3px 0 0 var(--primary);
 }
 
 /* The name opens the details; it looks like the other names, not like a button. */
@@ -67,11 +88,12 @@
 @media (max-width: 1000px) {
   .split {
     grid-template-columns: 1fr;
+    grid-template-rows: minmax(0, 1fr) minmax(0, 1fr);
   }
 
   .pane {
     border-left: 0;
-    border-top: 1px solid var(--border);
+    border-top: 1px solid var(--divider);
   }
 }
 

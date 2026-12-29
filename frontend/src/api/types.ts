@@ -110,6 +110,14 @@ export interface AddModelRequest {
   document_prefix?: string
 }
 
+/** One chunk of an indexed document: a piece of its text, with the headings above it. */
+export interface DocumentChunk {
+  chunk_id: string
+  ordinal: number
+  headings: string[]
+  text: string
+}
+
 export type IndexDocumentStatus = 'pending' | 'indexed' | 'failed'
 
 /** How one added file stands in one index. */

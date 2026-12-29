@@ -6,13 +6,13 @@ import { panelId, tabId, type LibraryTab } from './tabs'
 
 const TABS: { id: LibraryTab; label: string; icon: LucideIcon }[] = [
   { id: 'browse', label: 'Browse files', icon: FolderTree },
-  { id: 'documents', label: 'Added', icon: CircleCheck },
+  { id: 'documents', label: 'Corpus files', icon: CircleCheck },
 ]
 
 interface LibraryTabsProps {
   active: LibraryTab
   onChange(tab: LibraryTab): void
-  /** How many files are added, shown on the Added tab once known. */
+  /** How many files are in the corpus, shown on the Corpus files tab once known. */
   addedCount: number | null
 }
 
@@ -50,7 +50,7 @@ export function LibraryTabs({ active, onChange, addedCount }: LibraryTabsProps) 
           aria-controls={panelId(id)}
           aria-selected={id === active}
           aria-label={
-            id === 'documents' && addedCount !== null ? `${label}, ${addedCount} files` : undefined
+            id === 'documents' && addedCount !== null ? `${label}, ${addedCount}` : undefined
           }
           tabIndex={id === active ? 0 : -1}
           className={styles.tab}

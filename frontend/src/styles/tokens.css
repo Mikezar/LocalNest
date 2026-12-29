@@ -13,7 +13,14 @@
   --docx: #2563eb;
   --bg: #f3f5f7;
   --card: #ffffff;
-  --border: #e3e7eb;
+  /* Outlines of cards, panels and menus. */
+  --border: #d0d5dd;
+  /* Lines between rows and sections inside them. */
+  --divider: #eaecf0;
+  /* Outlines of inputs, selects and secondary buttons. */
+  --control-border: #c9ced6;
+  --table-head-bg: #f9fafb;
+  --selected-row-bg: #f0faf9;
   --text: #111827;
   --text-secondary: #4b5563;
   --muted: #9aa3ad;
@@ -29,7 +36,9 @@
   --status-warning-fg: #92400e;
   --status-idle-bg: #f1f5f9;
   --status-idle-fg: #475569;
-  --radius: 12px;
-  --radius-sm: 8px;
-  --shadow: 0 1px 2px rgb(16 24 40 / 6%);
+  --radius: 10px;
+  --radius-sm: 6px;
+  --shadow: 0 1px 2px rgb(16 24 40 / 5%);
+  --shadow-xs: 0 1px 2px rgb(16 24 40 / 5%);
+  --focus-ring: 0 0 0 3px var(--primary-light);
 }

@@ -1,14 +1,16 @@
-import { Calendar, FolderOpen, Info, Layers, X, type LucideIcon } from 'lucide-react'
-import type { ReactNode } from 'react'
+import { Calendar, FolderOpen, Info, Layers, Puzzle, X, type LucideIcon } from 'lucide-react'
+import { useState, type ReactNode } from 'react'
 
 import type { DocumentIndexStatus, IndexedDocument } from '../../api/types'
 import { formatBytesExact, formatDate } from '../../lib/format'
+import { DocumentChunks } from '../DocumentChunks/DocumentChunks'
 import { DocumentIndexes } from '../DocumentIndexes/DocumentIndexes'
 import { FileIcon } from '../FileIcon/FileIcon'
 import { diskIssue } from '../../lib/documents'
 import { DocumentIndexingBadge, DocumentStatusBadge } from '../StatusBadge/StatusBadge'
 // The same look as the details pane in Browse files.
 import styles from '../DetailsPane/DetailsPane.module.css'
+import local from './DocumentDetails.module.css'
 
 interface DocumentDetailsProps {
   document: IndexedDocument
@@ -37,8 +39,18 @@ function Field({
   )
 }
 
-/** An added file: where it is, and how it stands in each index. */
+type Tab = 'details' | 'chunks'
+
+const TABS: { id: Tab; label: string; icon: LucideIcon }[] = [
+  { id: 'details', label: 'Details', icon: Info },
+  { id: 'chunks', label: 'Chunks', icon: Puzzle },
+]
+
+/** An added file: where it is, how it stands in each index, and how each index chunked it. */
 export function DocumentDetails({ document, indexes, onClose }: DocumentDetailsProps) {
+  const [tab, setTab] = useState<Tab>('details')
+  const indexedIn = (indexes ?? []).filter((entry) => entry.status === 'indexed')
+
   return (
     <div className={styles.pane}>
       <header className={styles.header}>
@@ -48,13 +60,51 @@ export function DocumentDetails({ document, indexes, onClose }: DocumentDetailsP
         />
         <div className={styles.heading}>
           <h2 className={styles.name}>{document.name}</h2>
-          <div className={styles.kind}>Added document</div>
+          <div className={styles.kind}>Corpus file</div>
         </div>
         <button type="button" className={styles.close} onClick={onClose} aria-label="Close details">
           <X size={20} aria-hidden="true" />
         </button>
       </header>
 
+      <div role="tablist" className={styles.tabs}>
+        {TABS.map(({ id, label, icon: Icon }) => (
+          <button
+            key={id}
+            type="button"
+            role="tab"
+            id={`document-tab-${id}`}
+            aria-selected={tab === id}
+            aria-controls="document-panel"
+            className={styles.tab}
+            onClick={() => setTab(id)}
+          >
+            <Icon size={18} aria-hidden="true" />
+            {label}
+          </button>
+        ))}
+      </div>
+
+      <div role="tabpanel" id="document-panel" aria-labelledby={`document-tab-${tab}`}>
+        {tab === 'chunks' ? (
+          <DocumentChunks key={document.id} documentId={document.id} indexes={indexedIn} />
+        ) : (
+          <DetailsTab document={document} indexes={indexes} />
+        )}
+      </div>
+    </div>
+  )
+}
+
+function DetailsTab({
+  document,
+  indexes,
+}: {
+  document: IndexedDocument
+  indexes: DocumentIndexStatus[] | null
+}) {
+  return (
+    <div className={local.detailsTab}>
       <dl className={styles.fields}>
         <Field icon={FolderOpen} label="Path">
           <span className={styles.path}>{document.display_path}</span>

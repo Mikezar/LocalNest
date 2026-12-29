@@ -34,3 +34,10 @@ class IndexedDocumentResponse(BaseModel):
     error: str | None = None
     chunk_count: int | None = None
     indexed_at: datetime | None = None
+
+
+class IndexedDocumentChunksResponse(BaseModel):
+    chunk_id: uuid.UUID
+    ordinal: int
+    headings: list[str]
+    text: str

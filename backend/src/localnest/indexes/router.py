@@ -8,10 +8,15 @@ from localnest.indexing.dependencies import VectorStoreDep
 from localnest.indexing.models import IndexProgress
 from localnest.indexing.services import get_index_progress
 
-from .schemas import CreateIndexRequest, IndexedDocumentResponse, IndexResponse
+from .schemas import (
+    CreateIndexRequest,
+    IndexedDocumentChunksResponse,
+    IndexedDocumentResponse,
+    IndexResponse,
+)
 from .services import create_index as create_index_service
 from .services import delete_index as delete_index_service
-from .services import get_indexed_documents, get_indexes
+from .services import get_indexed_chunks, get_indexed_documents, get_indexes
 
 router = APIRouter()
 
@@ -54,6 +59,23 @@ def read_indexes_for_document(
             indexed_at=indexed_document.indexed_at,
         )
         for indexed_document in indexed_documents
+    ]
+
+
+@router.get("/indexes/{index_id:uuid}/documents/{document_id:uuid}/chunks")
+def read_chunks_for_document(
+    index_id: UUID, document_id: UUID, session: SessionDep
+) -> list[IndexedDocumentChunksResponse]:
+    indexed_chunks = get_indexed_chunks(session, index_id, document_id)
+
+    return [
+        IndexedDocumentChunksResponse(
+            chunk_id=indexed_chunk.id,
+            ordinal=indexed_chunk.ordinal,
+            headings=indexed_chunk.headings,
+            text=indexed_chunk.text,
+        )
+        for indexed_chunk in indexed_chunks
     ]
 
 

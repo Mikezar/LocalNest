@@ -2,6 +2,7 @@ import type {
   AddModelRequest,
   AddToIndexResponse,
   CreateIndexRequest,
+  DocumentChunk,
   DocumentIndexStatus,
   EmbeddingModel,
   FileSystemNode,
@@ -106,6 +107,11 @@ export function getDocuments(): Promise<IndexedDocument[]> {
 /** How an added file stands in each index: indexed, pending or failed. */
 export function getDocumentIndexes(documentId: string): Promise<DocumentIndexStatus[]> {
   return request(`${API_BASE}/documents/${documentId}/indexes`)
+}
+
+/** The chunks of a document in one index, in document order. */
+export function getDocumentChunks(indexId: string, documentId: string): Promise<DocumentChunk[]> {
+  return request(`${API_BASE}/indexes/${indexId}/documents/${documentId}/chunks`)
 }
 
 /** The embedding models the backend supports; new indexes must use one of these. */

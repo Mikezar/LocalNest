@@ -1,4 +1,4 @@
-import { Boxes, Plus, RefreshCw, Trash2 } from 'lucide-react'
+import { Boxes, Plus, Trash2 } from 'lucide-react'
 import { useState } from 'react'
 
 import type { EmbeddingModel } from '../../api/types'
@@ -10,6 +10,7 @@ import { AddModelDialog } from '../AddModelDialog/AddModelDialog'
 import { ConfirmDialog } from '../ConfirmDialog/ConfirmDialog'
 import { EmptyState } from '../EmptyState/EmptyState'
 import { ErrorCard } from '../ErrorCard/ErrorCard'
+import { RefreshButton } from '../RefreshButton/RefreshButton'
 import table from '../../styles/tablePanel.module.css'
 import styles from './ModelsPanel.module.css'
 
@@ -88,10 +89,7 @@ export function ModelsPanel() {
           </p>
         </div>
         <div className={styles.headerActions}>
-          <button type="button" className={table.button} onClick={() => void models.refetch()}>
-            <RefreshCw size={16} aria-hidden="true" />
-            Refresh
-          </button>
+          <RefreshButton onRefresh={() => models.refetch()} />
           <button type="button" className={styles.primary} onClick={() => setAdding(true)}>
             <Plus size={16} aria-hidden="true" />
             Add model

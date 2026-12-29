@@ -260,7 +260,7 @@ describe('CorpusPage adding files', () => {
 
     expect(await screen.findByText('“notes.txt” was added.')).toBeInTheDocument()
     expect(await screen.findByRole('button', { name: 'Added' })).toBeDisabled()
-    expect(screen.getByRole('button', { name: 'View in Added files' })).toBeEnabled()
+    expect(screen.getByRole('button', { name: 'View in Corpus files' })).toBeEnabled()
   })
 
   it('opens the Corpus at an added file', async () => {
@@ -270,9 +270,12 @@ describe('CorpusPage adding files', () => {
     ])
     const user = await scannedAndSelected(/^notes\.txt/)
 
-    await user.click(await screen.findByRole('button', { name: 'View in Added files' }))
+    await user.click(await screen.findByRole('button', { name: 'View in Corpus files' }))
 
-    expect(screen.getByRole('tab', { name: /^Added/ })).toHaveAttribute('aria-selected', 'true')
+    expect(screen.getByRole('tab', { name: /^Corpus files/ })).toHaveAttribute(
+      'aria-selected',
+      'true',
+    )
     const row = await screen.findByRole('row', { current: true })
     expect(row).toHaveTextContent('notes.txt')
     expect(row).toHaveFocus()
@@ -328,26 +331,26 @@ describe('CorpusPage tabs', () => {
     const user = await scan('C:/Docs/Knowledge')
     await user.click(await screen.findByRole('treeitem', { name: /^notes\.txt/ }))
 
-    await user.click(screen.getByRole('tab', { name: /^Added/ }))
-    expect(await screen.findByRole('heading', { name: 'Added files' })).toBeInTheDocument()
+    await user.click(screen.getByRole('tab', { name: /^Corpus files/ }))
+    expect(await screen.findByRole('heading', { name: 'Corpus files' })).toBeInTheDocument()
     await user.click(screen.getByRole('tab', { name: 'Browse files' }))
 
     expect(screen.getByRole('heading', { name: 'notes.txt' })).toBeInTheDocument()
     expect(scanDirectory).toHaveBeenCalledTimes(1)
   })
 
-  it('lists added documents in the Added tab', async () => {
+  it('lists added documents in the Corpus files tab', async () => {
     vi.mocked(getDocuments).mockResolvedValue([aDocument({ name: 'FastAPI.pdf' })])
     const user = userEvent.setup()
     renderWithProviders(<CorpusPage onViewJobs={onViewJobs} />)
-    await user.click(screen.getByRole('tab', { name: /^Added/ }))
+    await user.click(screen.getByRole('tab', { name: /^Corpus files/ }))
     expect(await screen.findByText('FastAPI.pdf')).toBeInTheDocument()
   })
 
   it('counts the added files on the Added tab', async () => {
     vi.mocked(getDocuments).mockResolvedValue([aDocument(), aDocument({ id: 'doc-2' })])
     renderWithProviders(<CorpusPage onViewJobs={onViewJobs} />)
-    expect(await screen.findByRole('tab', { name: 'Added, 2 files' })).toBeInTheDocument()
+    expect(await screen.findByRole('tab', { name: 'Corpus files, 2' })).toBeInTheDocument()
   })
 })
 
@@ -357,12 +360,15 @@ describe('CorpusPage after a page reload', () => {
     const first = renderWithProviders(<CorpusPage onViewJobs={onViewJobs} />)
     const user = await scan('C:/Docs/Knowledge')
     await user.click(await screen.findByRole('treeitem', { name: /^notes\.txt/ }))
-    await user.click(screen.getByRole('tab', { name: /^Added/ }))
+    await user.click(screen.getByRole('tab', { name: /^Corpus files/ }))
     first.unmount()
 
     renderWithProviders(<CorpusPage onViewJobs={onViewJobs} />)
 
-    expect(screen.getByRole('tab', { name: /^Added/ })).toHaveAttribute('aria-selected', 'true')
+    expect(screen.getByRole('tab', { name: /^Corpus files/ })).toHaveAttribute(
+      'aria-selected',
+      'true',
+    )
     expect(screen.getByRole('textbox', { name: 'Source directory', hidden: true })).toHaveValue(
       'C:/Docs/Knowledge',
     )

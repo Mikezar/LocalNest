@@ -5,7 +5,6 @@ import {
   Layers,
   LoaderCircle,
   Plus,
-  RefreshCw,
   Trash2,
 } from 'lucide-react'
 import { useState } from 'react'
@@ -18,6 +17,7 @@ import { EmptyState } from '../EmptyState/EmptyState'
 import { ErrorCard } from '../ErrorCard/ErrorCard'
 import { NewIndexDialog } from '../NewIndexDialog/NewIndexDialog'
 import { StatusBadge } from '../StatusBadge/StatusBadge'
+import { RefreshButton } from '../RefreshButton/RefreshButton'
 import table from '../../styles/tablePanel.module.css'
 import styles from './IndexesPanel.module.css'
 
@@ -154,10 +154,7 @@ export function IndexesPanel() {
           <p className={table.subtitle}>All indexes built from the corpus</p>
         </div>
         <div className={styles.headerActions}>
-          <button type="button" className={table.button} onClick={() => void indexes.refetch()}>
-            <RefreshCw size={16} aria-hidden="true" />
-            Refresh
-          </button>
+          <RefreshButton onRefresh={() => indexes.refetch()} />
           <button type="button" className={styles.primary} onClick={() => setCreating(true)}>
             <Plus size={16} aria-hidden="true" />
             New index
