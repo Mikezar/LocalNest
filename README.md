@@ -115,4 +115,113 @@ Open http://localhost:5173. The database is created and kept up to date automati
 
 ## Roadmap
 
-![LocalNest roadmap: 1 Foundation, 2 Library Explorer and 3 Indexes and models are done; 4 Corpus and 5 Indexing are in progress; next comes 6 Search and compare, then 7 Evaluation, Release v0.1, 8 Rerankers and local models and 9 C# Lab SDK](docs/images/roadmap-2026-12-29.png)
+Indexes now build from the corpus. Search and comparison come next.
+
+### At a glance
+
+| Phase | Status | Goal |
+| --- | --- | --- |
+| 1 · Foundation | 🟢 Done | Backend service, tests and tooling |
+| 2 · Library Explorer | 🟢 Done | Browse folders and find files |
+| 3 · Indexes and models | 🟢 Done | Index setups and Hugging Face models |
+| 4 · Corpus | 🔵 In progress | Keep the corpus in sync with disk |
+| 5 · Indexing | 🔵 In progress | Reliable, verifiable index builds |
+| 6 · Search and compare | ⚪ Next | Keyword, semantic and hybrid search side by side |
+| 7 · Local and cloud embedding providers | ⚪ Planned | One interface for local and cloud models |
+| 8 · Evaluation | ⚪ Planned | Labelled queries, Hit@5 and latency |
+| 9 · Import and export | ⚪ Planned | Reproducible, shareable comparisons |
+| **Release v0.1** | 🔶 First release | CI, installable package, GitHub Releases |
+| 10 · Ranking experiments | ⚪ Planned | Fusion weights and reranking |
+| 11 · Custom models and providers | ⚪ Planned | Models from disk, custom runtimes |
+| 12 · Image similarity search | ⚪ Planned | Find similar images |
+| 13 · Multimodal search | ⚪ Planned | Text and images in one vector space |
+| 14 · Advanced evaluation | ⚪ Planned | Graded labels, Recall@K, MRR, nDCG |
+| 15 · C# Lab SDK and search regression checks | ⚪ Planned | Saved experiments from C# and CI |
+
+### 🟢 Shipped
+
+**1 · Foundation**
+
+- [x] Backend service, tests and tooling
+
+**2 · Library Explorer**
+
+- [x] Browse folders and find files
+
+**3 · Indexes and models**
+
+- [x] Choose an embedding model and chunk size for each index
+- [x] Add embedding models from Hugging Face
+
+### 🔵 In progress
+
+**4 · Corpus**
+
+- [x] Add files and folders
+- [ ] Keep the corpus in sync with changes on disk
+
+**5 · Indexing**
+
+- [x] Build every index from the corpus
+- [x] Show each file's status and chunks per index
+- [ ] Retry failed jobs and verify each index is complete
+
+### ⚪ Toward v0.1
+
+**6 · Search and compare** · Next
+
+- [ ] Run keyword, semantic and hybrid search with reciprocal rank fusion
+- [ ] Compare ranked results and matching passages side by side
+
+**7 · Local and cloud embedding providers**
+
+- [ ] Connect local models and opt-in cloud APIs through one interface
+- [ ] Compare providers on identical passages using separate indexes
+
+**8 · Evaluation**
+
+- [ ] Save queries and label the expected document for each
+- [ ] Measure Hit@5 and latency, then inspect gains and losses
+
+**9 · Import and export**
+
+- [ ] Compare saved rankings from other search systems
+- [ ] Export results and settings to reproduce a comparison
+
+**🔶 Release v0.1** · First release
+
+- [ ] Run frontend and backend checks on pull requests in GitHub Actions
+- [ ] On version tags, build and test the installable package
+- [ ] Publish passing builds to GitHub Releases with a quickstart and demo
+
+### ⚪ After v0.1
+
+**10 · Ranking experiments**
+
+- [ ] Tune the balance between keyword and vector results
+- [ ] Measure the effect of reranking on the same queries
+
+**11 · Custom models and providers**
+
+- [ ] Load embedding models from disk for offline experiments
+- [ ] Add adapters for custom runtimes and provider-specific APIs
+
+**12 · Image similarity search**
+
+- [ ] Index image files and find similar images using a reference image
+- [ ] Inspect thumbnails and open the original files
+
+**13 · Multimodal search**
+
+- [ ] Embed text and images in a shared vector space
+- [ ] Find images by description and passages by image
+
+**14 · Advanced evaluation**
+
+- [ ] Grade relevant documents and images for each query
+- [ ] Compare Recall@K, MRR and nDCG across runs
+
+**15 · C# Lab SDK and search regression checks**
+
+- [ ] Run saved experiments from C# or the command line
+- [ ] Flag search regressions in CI
