@@ -1,0 +1,61 @@
+import { render, screen, within } from '@testing-library/react'
+import userEvent from '@testing-library/user-event'
+import { describe, expect, it, vi } from 'vitest'
+
+import { DocumentDetails } from './DocumentDetails'
+import { formatDate } from '../../lib/format'
+import { aDocument, aDocumentIndex } from '../../test/fixtures'
+
+describe('DocumentDetails', () => {
+  it('shows where the document is and when it was added', () => {
+    const document = aDocument()
+    render(<DocumentDetails document={document} indexes={null} onClose={vi.fn()} />)
+    expect(screen.getByRole('heading', { name: 'a.pdf' })).toBeInTheDocument()
+    expect(screen.getByText(document.display_path)).toBeInTheDocument()
+    expect(screen.getByText(formatDate(document.created_at))).toBeInTheDocument()
+  })
+
+  it('shows how the document stands in each index, sorted by name', () => {
+    render(
+      <DocumentDetails
+        document={aDocument()}
+        onClose={vi.fn()}
+        indexes={[
+          aDocumentIndex({ index_id: 'b', index_name: 'MiniLM · 512', status: 'pending' }),
+          aDocumentIndex(),
+          aDocumentIndex({
+            index_id: 'c',
+            index_name: 'bge · 256',
+            status: 'failed',
+            chunk_count: null,
+            error: "Couldn't read 'a.pdf': broken",
+          }),
+        ]}
+      />,
+    )
+    const section = screen.getByRole('region', { name: 'Indexes' })
+    const rows = within(section).getAllByRole('listitem')
+    expect(rows.map((row) => row.firstChild?.textContent)).toEqual([
+      'bge · 256',
+      'MiniLM · 256',
+      'MiniLM · 512',
+    ])
+    expect(rows[0]).toHaveTextContent('Failed')
+    expect(rows[0]).toHaveTextContent("Couldn't read 'a.pdf': broken")
+    expect(rows[1]).toHaveTextContent('Indexed')
+    expect(rows[1]).toHaveTextContent(`12 chunks · ${formatDate('2026-12-29T10:02:11+00:00')}`)
+    expect(rows[2]).toHaveTextContent('Pending')
+  })
+
+  it('says when the document is in no index yet', () => {
+    render(<DocumentDetails document={aDocument()} indexes={[]} onClose={vi.fn()} />)
+    expect(screen.getByText('Not in any index yet.')).toBeInTheDocument()
+  })
+
+  it('closes', async () => {
+    const onClose = vi.fn()
+    render(<DocumentDetails document={aDocument()} indexes={null} onClose={onClose} />)
+    await userEvent.setup().click(screen.getByRole('button', { name: 'Close details' }))
+    expect(onClose).toHaveBeenCalled()
+  })
+})

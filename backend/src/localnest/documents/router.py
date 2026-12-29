@@ -3,6 +3,7 @@ from typing import Annotated
 
 from fastapi import APIRouter, HTTPException, Query
 
+from localnest.db.models import Document
 from localnest.db.session import SessionDep
 from localnest.documents import discover_filesystem, list_drives
 from localnest.documents.schemas import (
@@ -12,6 +13,8 @@ from localnest.documents.schemas import (
     to_file_system_dto,
 )
 from localnest.documents.services import get_documents
+from localnest.indexing.models import DocumentProgress
+from localnest.indexing.services import count_indexes, get_document_progress
 from localnest.jobs.services import create_scan_job
 
 router = APIRouter()
@@ -51,18 +54,31 @@ def scan_directory(session: SessionDep, path: str) -> ScanDirectoryResponse:
 @router.get("/documents")
 def read_documents(session: SessionDep) -> list[DocumentResponse]:
     documents = get_documents(session)
+    indexes_total = count_indexes(session)
+    progress = get_document_progress(session)
 
     return [
-        DocumentResponse(
-            id=document.id,
-            name=document.name,
-            path_key=str(document.path_key),
-            display_path=str(document.display_path),
-            status=document.status,
-            extension=document.extension,
-            size_bytes=document.size_bytes,
-            created_at=document.created_at,
-            modified_at_disk=document.modified_at_disk,
+        _map_to_document_response(
+            document, indexes_total, progress.get(document.id, DocumentProgress())
         )
         for document in documents
     ]
+
+
+def _map_to_document_response(
+    document: Document, indexes_total: int, progress: DocumentProgress
+) -> DocumentResponse:
+    return DocumentResponse(
+        id=document.id,
+        name=document.name,
+        path_key=str(document.path_key),
+        display_path=str(document.display_path),
+        status=document.status,
+        extension=document.extension,
+        size_bytes=document.size_bytes,
+        created_at=document.created_at,
+        modified_at_disk=document.modified_at_disk,
+        indexes_total=indexes_total,
+        indexes_indexed=progress.indexed,
+        indexes_failed=progress.failed,
+    )

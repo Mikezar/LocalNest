@@ -1,4 +1,5 @@
 import type {
+  DocumentIndexStatus,
   EmbeddingModel,
   FileSystemNode,
   HubModel,
@@ -76,6 +77,19 @@ export function aJob(overrides: Partial<Job> = {}): Job {
   }
 }
 
+export function aDocumentIndex(overrides: Partial<DocumentIndexStatus> = {}): DocumentIndexStatus {
+  return {
+    document_id: 'doc-1',
+    index_id: 'index-1',
+    index_name: 'MiniLM · 256',
+    status: 'indexed',
+    error: null,
+    chunk_count: 12,
+    indexed_at: '2026-12-29T10:02:11+00:00',
+    ...overrides,
+  }
+}
+
 export function aDocument(overrides: Partial<IndexedDocument> = {}): IndexedDocument {
   return {
     id: 'doc-1',
@@ -87,6 +101,9 @@ export function aDocument(overrides: Partial<IndexedDocument> = {}): IndexedDocu
     size_bytes: 2_400_000,
     created_at: '2026-11-29T10:00:04+00:00',
     modified_at_disk: '2026-11-25T09:14:00+00:00',
+    indexes_total: 0,
+    indexes_indexed: 0,
+    indexes_failed: 0,
     ...overrides,
   }
 }

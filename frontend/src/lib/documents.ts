@@ -42,3 +42,45 @@ export function locationOf(displayPath: string): string {
   const cut = Math.max(displayPath.lastIndexOf('\\'), displayPath.lastIndexOf('/'))
   return cut > 0 ? displayPath.slice(0, cut) : displayPath
 }
+
+/** How far an added file is indexed, across all indexes. */
+export type DocumentIndexing = 'indexed' | 'partial' | 'indexing' | 'failed' | 'unindexed'
+
+export function documentIndexing(document: IndexedDocument): DocumentIndexing {
+  const { indexes_total: total, indexes_indexed: indexed, indexes_failed: failed } = document
+  if (failed > 0) return 'failed'
+  if (total === 0) return 'unindexed'
+  if (indexed === total) return 'indexed'
+  return indexed > 0 ? 'partial' : 'indexing'
+}
+
+export const DOCUMENT_INDEXING_LABELS: Record<DocumentIndexing, string> = {
+  indexed: 'Indexed',
+  partial: 'Partly indexed',
+  indexing: 'Indexing',
+  failed: 'Failed',
+  unindexed: 'Not indexed',
+}
+
+/** What the file's indexing state means, with its counts. */
+export function documentIndexingHint(document: IndexedDocument): string {
+  const { indexes_total: total, indexes_indexed: indexed, indexes_failed: failed } = document
+  const of = `${indexed} of ${total} ${total === 1 ? 'index' : 'indexes'}`
+  switch (documentIndexing(document)) {
+    case 'indexed':
+      return total === 1 ? 'Indexed in the only index' : `Indexed in all ${total} indexes`
+    case 'partial':
+      return `Indexed in ${of}; the rest are still indexing`
+    case 'indexing':
+      return 'Waiting to be indexed'
+    case 'failed':
+      return `Indexing failed in ${failed} of ${total} ${total === 1 ? 'index' : 'indexes'}`
+    case 'unindexed':
+      return 'There are no indexes yet'
+  }
+}
+
+/** A problem with the file on disk, if any: changed since it was added, or gone. */
+export function diskIssue(document: IndexedDocument): 'stale' | 'missing' | null {
+  return document.status === 'stale' || document.status === 'missing' ? document.status : null
+}

@@ -1,0 +1,48 @@
+.title {
+  margin: 0;
+  font-size: inherit;
+  font-weight: 600;
+}
+
+.note {
+  color: var(--text-secondary);
+  font-size: 13px;
+}
+
+.indexes {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding-top: 18px;
+  border-top: 1px solid var(--border);
+}
+
+.indexList {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.indexRow {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 12px;
+}
+
+.indexName {
+  min-width: 120px;
+  font-weight: 500;
+  overflow-wrap: anywhere;
+}
+
+.indexError {
+  flex-basis: 100%;
+  margin: 0;
+  color: var(--status-failed-fg);
+  font-size: 13px;
+  overflow-wrap: anywhere;
+}

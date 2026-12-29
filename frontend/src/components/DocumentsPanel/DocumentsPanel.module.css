@@ -28,3 +28,56 @@
 .names {
   min-width: 0;
 }
+
+/* The list and the selected document's details, side by side. */
+.split {
+  display: grid;
+  grid-template-columns: minmax(0, 1.4fr) minmax(320px, 1fr);
+  align-items: start;
+}
+
+.pane {
+  border-left: 1px solid var(--border);
+  min-width: 0;
+}
+
+.row {
+  cursor: pointer;
+}
+
+.row.selected {
+  background: var(--primary-light);
+}
+
+/* The name opens the details; it looks like the other names, not like a button. */
+.open {
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.open:hover {
+  text-decoration: underline;
+}
+
+@media (max-width: 1000px) {
+  .split {
+    grid-template-columns: 1fr;
+  }
+
+  .pane {
+    border-left: 0;
+    border-top: 1px solid var(--border);
+  }
+}
+
+/* Indexing status, plus a second badge when the file changed or went missing on disk. */
+.badges {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}

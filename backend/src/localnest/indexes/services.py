@@ -25,6 +25,16 @@ def get_indexes(session: Session) -> list[Index]:
     )
 
 
+def get_indexed_documents(session: Session, document_id: uuid.UUID) -> list[IndexDocument]:
+    return list(
+        session.scalars(
+            select(IndexDocument)
+            .where(IndexDocument.document_id == document_id)
+            .order_by(IndexDocument.indexed_at.desc())
+        )
+    )
+
+
 def create_index(session: Session, request: CreateIndexRequest) -> Index:
     index = session.scalar(select(Index).where(Index.name == request.name))
 

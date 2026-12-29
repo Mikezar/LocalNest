@@ -7,7 +7,7 @@ from fastapi.testclient import TestClient
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session, sessionmaker
 
-from localnest.db.models import Model
+from localnest.db.models import Document, DocumentStatus, Model, utc_now
 from localnest.main import app
 
 MINILM = "sentence-transformers/all-MiniLM-L6-v2"
@@ -36,6 +36,31 @@ def _body(**overrides: object) -> dict[str, object]:
         "chunk_max_tokens": 128,
     }
     return {**body, **overrides}
+
+
+def test_documents_report_how_many_indexes_have_them(client: TestClient) -> None:
+    session_factory: sessionmaker[Session] = client.app.state.session_factory  # type: ignore[attr-defined]
+    with session_factory() as session:
+        session.add(
+            Document(
+                name="a.txt",
+                path_key="c:/a.txt",
+                display_path="C:\a.txt",
+                extension=".txt",
+                size_bytes=1,
+                status=DocumentStatus.NEW,
+                modified_at_disk=utc_now(),
+            )
+        )
+        session.commit()
+    assert client.get("/documents").json()[0]["indexes_total"] == 0
+
+    client.post("/indexes", json=_body())
+
+    (document,) = client.get("/documents").json()
+    assert document["indexes_total"] == 1
+    assert document["indexes_indexed"] == 0
+    assert document["indexes_failed"] == 0
 
 
 def test_a_fresh_install_has_no_indexes(client: TestClient) -> None:

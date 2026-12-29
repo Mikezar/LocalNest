@@ -2,6 +2,7 @@ import {
   CircleAlert,
   CircleCheck,
   CircleCheckBig,
+  CircleDashed,
   CircleX,
   Clock,
   FileQuestion,
@@ -9,8 +10,15 @@ import {
   type LucideIcon,
 } from 'lucide-react'
 
-import type { DocumentStatus, JobStatus } from '../../api/types'
-import { DOCUMENT_STATUS_HINTS, DOCUMENT_STATUS_LABELS } from '../../lib/documents'
+import type { DocumentStatus, IndexedDocument, JobStatus } from '../../api/types'
+import {
+  DOCUMENT_INDEXING_LABELS,
+  DOCUMENT_STATUS_HINTS,
+  DOCUMENT_STATUS_LABELS,
+  documentIndexing,
+  documentIndexingHint,
+  type DocumentIndexing,
+} from '../../lib/documents'
 import { STATUS_HINTS, STATUS_LABELS } from '../../lib/jobs'
 import styles from './StatusBadge.module.css'
 
@@ -99,6 +107,29 @@ export function DocumentStatusBadge({ status }: { status: DocumentStatus }) {
       icon={icon}
       label={DOCUMENT_STATUS_LABELS[status]}
       title={DOCUMENT_STATUS_HINTS[status]}
+    />
+  )
+}
+
+const INDEXING_BADGES: Record<DocumentIndexing, { tone: Tone; icon: LucideIcon }> = {
+  indexed: { tone: 'done', icon: CircleCheck },
+  partial: { tone: 'active', icon: LoaderCircle },
+  indexing: { tone: 'idle', icon: Clock },
+  failed: { tone: 'failed', icon: CircleX },
+  unindexed: { tone: 'idle', icon: CircleDashed },
+}
+
+/** How far an added file is indexed, across all indexes. */
+export function DocumentIndexingBadge({ document }: { document: IndexedDocument }) {
+  const state = documentIndexing(document)
+  const { tone, icon } = INDEXING_BADGES[state]
+  return (
+    <StatusBadge
+      tone={tone}
+      icon={icon}
+      label={DOCUMENT_INDEXING_LABELS[state]}
+      title={documentIndexingHint(document)}
+      spin={state === 'partial'}
     />
   )
 }

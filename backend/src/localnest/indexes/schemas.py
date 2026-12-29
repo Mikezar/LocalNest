@@ -4,6 +4,8 @@ from typing import Annotated
 
 from pydantic import BaseModel, StringConstraints
 
+from localnest.db.models import IndexDocumentStatus
+
 
 class CreateIndexRequest(BaseModel):
     name: Annotated[str, StringConstraints(strip_whitespace=True, min_length=1)]
@@ -22,3 +24,13 @@ class IndexResponse(BaseModel):
     documents_total: int
     documents_indexed: int
     documents_failed: int
+
+
+class IndexedDocumentResponse(BaseModel):
+    document_id: uuid.UUID
+    index_id: uuid.UUID
+    index_name: str
+    status: IndexDocumentStatus
+    error: str | None = None
+    chunk_count: int | None = None
+    indexed_at: datetime | None = None

@@ -47,6 +47,10 @@ export interface IndexedDocument {
   size_bytes: number
   created_at: string
   modified_at_disk: string
+  /** How many indexes exist, and in how many of them this file is indexed or failed. */
+  indexes_total: number
+  indexes_indexed: number
+  indexes_failed: number
 }
 
 /** POST /directories/{path} (202). */
@@ -104,6 +108,19 @@ export interface AddModelRequest {
   name: string
   query_prefix?: string
   document_prefix?: string
+}
+
+export type IndexDocumentStatus = 'pending' | 'indexed' | 'failed'
+
+/** How one added file stands in one index. */
+export interface DocumentIndexStatus {
+  document_id: string
+  index_id: string
+  index_name: string
+  status: IndexDocumentStatus
+  error: string | null
+  chunk_count: number | null
+  indexed_at: string | null
 }
 
 export interface IndexSetup {

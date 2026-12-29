@@ -72,6 +72,14 @@ class IndexProgress:
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)
+class DocumentProgress:
+    """How far a document is indexed across the indexes. Pending: indexes - indexed - failed."""
+
+    indexed: int = 0
+    failed: int = 0
+
+
+@dataclass(frozen=True, slots=True, kw_only=True)
 class PendingFile:
     index_document_id: uuid.UUID
     document_id: uuid.UUID

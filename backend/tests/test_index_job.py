@@ -24,8 +24,14 @@ from localnest.db.models import (
 from localnest.indexes.schemas import CreateIndexRequest
 from localnest.indexes.services import create_index, delete_index
 from localnest.indexing.job import IndexJobRunner
-from localnest.indexing.models import IndexProgress
-from localnest.indexing.services import get_index_progress, queue_in_every_index, queue_indexing
+from localnest.indexing.models import DocumentProgress, IndexProgress
+from localnest.indexing.services import (
+    count_indexes,
+    get_document_progress,
+    get_index_progress,
+    queue_in_every_index,
+    queue_indexing,
+)
 from localnest.indexing.vectors import QdrantVectorStore
 from localnest.jobs.queue import requeue_interrupted_jobs
 from localnest.jobs.scan import run_scan_job
@@ -233,6 +239,34 @@ def test_progress_counts_indexed_failed_and_pending_documents(
     assert progress[built.id] == IndexProgress(total=2, indexed=1, failed=1)
     assert progress[queued.id] == IndexProgress(total=2, indexed=0, failed=0)
     assert empty_corpus_index_id not in progress
+
+
+def test_document_progress_counts_indexed_and_failed_indexes(
+    session: Session,
+    library: Path,
+    model: Model,
+    worker: JobWorker,
+    processor: FakeDocumentProcessor,
+) -> None:
+    processor.failing.add("a.txt")
+    a = add_document(session, library / "a.txt")
+    b = add_document(session, library / "b.md")
+    new_index(session, model, "built")
+    run_all_jobs(worker)
+    new_index(session, model, "queued")
+
+    progress = get_document_progress(session)
+
+    assert count_indexes(session) == 2
+    assert progress[a.id] == DocumentProgress(indexed=0, failed=1)
+    assert progress[b.id] == DocumentProgress(indexed=1, failed=0)
+
+
+def test_documents_in_no_index_have_no_progress(session: Session, library: Path) -> None:
+    document = add_document(session, library / "a.txt")
+
+    assert count_indexes(session) == 0
+    assert document.id not in get_document_progress(session)
 
 
 def test_reindexing_an_unchanged_file_does_nothing(

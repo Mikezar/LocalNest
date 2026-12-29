@@ -16,7 +16,7 @@ from localnest.db.models import (
     JobStatus,
 )
 from localnest.documents.services import LOOKUP_BATCH_SIZE
-from localnest.indexing.models import IndexProgress
+from localnest.indexing.models import DocumentProgress, IndexProgress
 from localnest.jobs.models import IndexJobPayload
 
 
@@ -77,6 +77,25 @@ def get_index_progress(session: Session) -> dict[uuid.UUID, IndexProgress]:
         index_id: IndexProgress(total=total, indexed=indexed, failed=failed)
         for index_id, total, indexed, failed in rows
     }
+
+
+def get_document_progress(session: Session) -> dict[uuid.UUID, DocumentProgress]:
+    """Progress per document. Documents in no index are missing; use DocumentProgress() for them."""
+    rows = session.execute(
+        select(
+            IndexDocument.document_id,
+            func.count().filter(IndexDocument.status == IndexDocumentStatus.INDEXED),
+            func.count().filter(IndexDocument.status == IndexDocumentStatus.FAILED),
+        ).group_by(IndexDocument.document_id)
+    )
+    return {
+        document_id: DocumentProgress(indexed=indexed, failed=failed)
+        for document_id, indexed, failed in rows
+    }
+
+
+def count_indexes(session: Session) -> int:
+    return session.scalar(select(func.count()).select_from(Index)) or 0
 
 
 def _ensure_index_job_queued(session: Session, index_id: uuid.UUID) -> None:

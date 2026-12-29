@@ -8,10 +8,10 @@ from localnest.indexing.dependencies import VectorStoreDep
 from localnest.indexing.models import IndexProgress
 from localnest.indexing.services import get_index_progress
 
-from .schemas import CreateIndexRequest, IndexResponse
+from .schemas import CreateIndexRequest, IndexedDocumentResponse, IndexResponse
 from .services import create_index as create_index_service
 from .services import delete_index as delete_index_service
-from .services import get_indexes
+from .services import get_indexed_documents, get_indexes
 
 router = APIRouter()
 
@@ -35,6 +35,26 @@ def create_index(request: CreateIndexRequest, session: SessionDep) -> IndexRespo
 @router.delete("/indexes/{index_id:uuid}", status_code=204)
 def delete_index(index_id: UUID, session: SessionDep, vector_store: VectorStoreDep) -> None:
     delete_index_service(session, vector_store, index_id)
+
+
+@router.get("/documents/{document_id:uuid}/indexes")
+def read_indexes_for_document(
+    document_id: UUID, session: SessionDep
+) -> list[IndexedDocumentResponse]:
+    indexed_documents = get_indexed_documents(session, document_id)
+
+    return [
+        IndexedDocumentResponse(
+            document_id=indexed_document.document_id,
+            index_id=indexed_document.index_id,
+            index_name=indexed_document.index.name,
+            status=indexed_document.status,
+            error=indexed_document.error,
+            chunk_count=indexed_document.chunk_count,
+            indexed_at=indexed_document.indexed_at,
+        )
+        for indexed_document in indexed_documents
+    ]
 
 
 def _map_to_index_response(index: Index, progress: IndexProgress) -> IndexResponse:

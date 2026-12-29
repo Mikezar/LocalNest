@@ -33,6 +33,9 @@ class DocumentResponse(BaseModel):
     modified_at_disk: datetime = Field(
         ..., description="The last modified time of the document on disk"
     )
+    indexes_total: int = Field(..., description="The total number of indexes for the document")
+    indexes_indexed: int = Field(..., description="The number of indexes that have been indexed")
+    indexes_failed: int = Field(..., description="The number of indexes that have failed")
 
 
 def to_file_system_dto(nodes: tuple[Node, ...]) -> list[FileSystem]:

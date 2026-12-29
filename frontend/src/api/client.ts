@@ -2,6 +2,7 @@ import type {
   AddModelRequest,
   AddToIndexResponse,
   CreateIndexRequest,
+  DocumentIndexStatus,
   EmbeddingModel,
   FileSystemNode,
   HealthResponse,
@@ -100,6 +101,11 @@ export function getJobs(): Promise<Job[]> {
 /** Every added file, whatever its status. */
 export function getDocuments(): Promise<IndexedDocument[]> {
   return request(`${API_BASE}/documents`)
+}
+
+/** How an added file stands in each index: indexed, pending or failed. */
+export function getDocumentIndexes(documentId: string): Promise<DocumentIndexStatus[]> {
+  return request(`${API_BASE}/documents/${documentId}/indexes`)
 }
 
 /** The embedding models the backend supports; new indexes must use one of these. */
