@@ -36,6 +36,12 @@ export function jobPath(job: Pick<Job, 'payload'>): string | null {
   return typeof path === 'string' && path !== '' ? path : null
 }
 
+/** The index an index job builds, if its payload names one. */
+export function jobIndexId(job: Pick<Job, 'payload'>): string | null {
+  const id = job.payload.index_id
+  return typeof id === 'string' && id !== '' ? id : null
+}
+
 /** Last segment of a Windows or POSIX path, e.g. "Notes.txt" or "C:". */
 export function baseName(path: string): string {
   const parts = path.split(/[\\/]+/).filter(Boolean)

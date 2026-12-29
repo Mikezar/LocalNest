@@ -1,12 +1,14 @@
 import { ListChecks } from 'lucide-react'
 
-import type { Job } from '../../api/types'
+import type { IndexSetup, Job } from '../../api/types'
+import { useIndexes } from '../../hooks/useIndexes'
 import { useJobs } from '../../hooks/useJobs'
 import { formatDate } from '../../lib/format'
 import {
   baseName,
   formatDuration,
   isActive,
+  jobIndexId,
   jobPath,
   KIND_HINTS,
   KIND_LABELS,
@@ -17,8 +19,32 @@ import { JobStatusBadge } from '../StatusBadge/StatusBadge'
 import { RefreshButton } from '../RefreshButton/RefreshButton'
 import styles from '../../styles/tablePanel.module.css'
 
-function JobRow({ job }: { job: Job }) {
+interface JobItem {
+  name: string
+  detail: string | null
+}
+
+/** What a job works on: a scan's folder or file, an index job's index. */
+function jobItem(job: Job, indexes: IndexSetup[] | undefined): JobItem {
   const path = jobPath(job)
+  if (path) return { name: baseName(path), detail: path }
+  const indexId = jobIndexId(job)
+  if (indexId) {
+    const index = indexes?.find((candidate) => candidate.id === indexId)
+    if (index) {
+      return {
+        name: index.name,
+        detail: `${index.embedding_model} · ${index.chunk_max_tokens} tokens`,
+      }
+    }
+    // Indexes still loading: say what kind of job it is; loaded and missing: it was deleted.
+    return { name: indexes ? 'Deleted index' : 'Index', detail: null }
+  }
+  return { name: 'Job', detail: null }
+}
+
+function JobRow({ job, indexes }: { job: Job; indexes: IndexSetup[] | undefined }) {
+  const item = jobItem(job, indexes)
   const duration = formatDuration(job)
 
   return (
@@ -27,10 +53,10 @@ function JobRow({ job }: { job: Job }) {
         <JobStatusBadge status={job.status} />
       </td>
       <td className={styles.main}>
-        <div className={styles.name}>{path ? baseName(path) : 'Job'}</div>
-        {path && (
-          <div className={styles.subline} title={path}>
-            {path}
+        <div className={styles.name}>{item.name}</div>
+        {item.detail && (
+          <div className={styles.subline} title={item.detail}>
+            {item.detail}
           </div>
         )}
         {job.status === 'failed' && job.error && <div className={styles.error}>{job.error}</div>}
@@ -48,6 +74,7 @@ function JobRow({ job }: { job: Job }) {
 
 export function JobsPanel() {
   const jobs = useJobs()
+  const indexes = useIndexes()
   const active = jobs.data?.filter(isActive).length ?? 0
 
   return (
@@ -58,7 +85,7 @@ export function JobsPanel() {
             Jobs
           </h2>
           <p className={styles.subtitle}>
-            Progress of the files and folders you add
+            Adding files and building indexes
             {active > 0 && ` · ${active} in progress`}
           </p>
         </div>
@@ -72,7 +99,7 @@ export function JobsPanel() {
       ) : jobs.data.length === 0 ? (
         <EmptyState
           icon={ListChecks}
-          message="No jobs yet. Select a file or folder in Browse files and add it."
+          message="No jobs yet. Add files on the Corpus page, or create an index, to start one."
         />
       ) : (
         <>
@@ -89,7 +116,7 @@ export function JobsPanel() {
               </thead>
               <tbody>
                 {jobs.data.map((job) => (
-                  <JobRow key={job.id} job={job} />
+                  <JobRow key={job.id} job={job} indexes={indexes.data} />
                 ))}
               </tbody>
             </table>

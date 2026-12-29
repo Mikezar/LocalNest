@@ -3,18 +3,20 @@ import userEvent from '@testing-library/user-event'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
 import { JobsPanel } from './JobsPanel'
-import { ApiError, getJobs } from '../../api/client'
+import { ApiError, getIndexes, getJobs } from '../../api/client'
 import { formatDate } from '../../lib/format'
-import { aJob } from '../../test/fixtures'
+import { aJob, anIndex } from '../../test/fixtures'
 import { renderWithProviders } from '../../test/utils'
 
 vi.mock('../../api/client', async (importOriginal) => ({
   ...(await importOriginal<typeof import('../../api/client')>()),
   getJobs: vi.fn(),
+  getIndexes: vi.fn(),
 }))
 
 beforeEach(() => {
   vi.mocked(getJobs).mockReset()
+  vi.mocked(getIndexes).mockReset().mockResolvedValue([anIndex()])
 })
 
 function rows() {
@@ -86,5 +88,17 @@ describe('JobsPanel', () => {
     await screen.findByText(/No jobs yet/)
     await user.click(screen.getByRole('button', { name: 'Refresh' }))
     expect(getJobs).toHaveBeenCalledTimes(2)
+  })
+
+  it('names an index job after the index it builds', async () => {
+    vi.mocked(getJobs).mockResolvedValue([
+      aJob({ kind: 'index', payload: { index_id: 'index-1' } }),
+      aJob({ id: 'job-2', kind: 'index', payload: { index_id: 'gone' } }),
+    ])
+    renderWithProviders(<JobsPanel />)
+    expect(await screen.findByText('MiniLM · 256')).toBeInTheDocument()
+    const [built, deleted] = rows()
+    expect(built).toHaveTextContent('all-MiniLM-L6-v2 · 256 tokens')
+    expect(deleted).toHaveTextContent('Deleted index')
   })
 })
