@@ -10,6 +10,7 @@ from localnest.db.constants import LOOKUP_BATCH_SIZE
 from localnest.db.models import (
     Chunk,
     Document,
+    DocumentStatus,
     Index,
     IndexDocument,
     IndexDocumentStatus,
@@ -56,7 +57,9 @@ def queue_indexing(
 
 
 def queue_whole_corpus(session: Session, index_id: uuid.UUID) -> None:
-    queue_indexing(session, index_id, list(session.scalars(select(Document.id))))
+    """Queue every file that is on disk. Missing files are queued once a sync finds them back."""
+    present = select(Document.id).where(Document.status != DocumentStatus.MISSING)
+    queue_indexing(session, index_id, list(session.scalars(present)))
 
 
 def queue_in_every_index(session: Session, document_ids: Collection[uuid.UUID]) -> None:
@@ -137,6 +140,33 @@ def detach_documents(session: Session, document_ids: Collection[uuid.UUID]) -> l
     session.execute(delete(Chunk).where(Chunk.document_id.in_(document_ids)))
     session.execute(delete(IndexDocument).where(IndexDocument.document_id.in_(document_ids)))
     return index_ids
+
+
+def clear_stale_when_indexed(session: Session, document_id: uuid.UUID) -> None:
+    """Mark a changed document in sync once every index has caught up with it.
+
+    A sync marks a document stale when its file changed on disk and queues it in every
+    index. The document stays stale while any index still has it pending. When the last
+    one finishes, this clears the flag. A failed index does not count as caught up, so
+    the document stays stale and keeps its "Changed" badge next to the failure.
+
+    This is the only place the engine writes to a `Document` column. The engine alone
+    knows when it has caught up, so the write lives here rather than in a document service.
+    """
+    pending = session.scalar(
+        select(func.count())
+        .select_from(IndexDocument)
+        .where(
+            IndexDocument.document_id == document_id,
+            IndexDocument.status == IndexDocumentStatus.PENDING,
+        )
+    )
+    if pending:
+        return
+
+    document = session.get(Document, document_id)
+    if document is not None and document.status == DocumentStatus.STALE:
+        document.reset_status()
 
 
 def detach_index(session: Session, index_id: uuid.UUID) -> None:

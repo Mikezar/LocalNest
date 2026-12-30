@@ -23,11 +23,18 @@ export const STATUS_HINTS: Record<JobStatus, string> = {
 export const KIND_LABELS: Record<JobKind, string> = {
   scan: 'Add files',
   index: 'Index files',
+  sync: 'Sync files',
 }
 
 export const KIND_HINTS: Record<JobKind, string> = {
   scan: 'Saves the details of the selected files for later indexing and sync',
   index: 'Indexes the content of added files',
+  sync: 'Checks every added file for changes on disk',
+}
+
+/** True while a sync of the corpus is queued or running. */
+export function isSyncing(jobs: readonly Pick<Job, 'kind' | 'status'>[] | undefined): boolean {
+  return jobs?.some((job) => job.kind === 'sync' && isActive(job)) ?? false
 }
 
 /** The path a job works on, if its payload has one. */

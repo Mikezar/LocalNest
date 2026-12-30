@@ -104,6 +104,11 @@ export function getDocuments(): Promise<IndexedDocument[]> {
   return request(`${API_BASE}/documents`)
 }
 
+/** Queues a job that checks every added file for changes on disk. Reuses a queued one. */
+export function syncCorpus(): Promise<AddToIndexResponse> {
+  return request(`${API_BASE}/documents/sync`, { method: 'POST' })
+}
+
 /** Removes files from the corpus: their rows, chunks and vectors. The files on disk stay. */
 export function deleteDocuments(ids: string[]): Promise<void> {
   return request(`${API_BASE}/documents/delete`, {

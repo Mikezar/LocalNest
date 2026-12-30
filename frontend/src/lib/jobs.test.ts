@@ -1,6 +1,14 @@
 import { describe, expect, it } from 'vitest'
 
-import { baseName, coverageFor, formatDuration, isActive, isSameOrInside, jobPath } from './jobs'
+import {
+  baseName,
+  coverageFor,
+  formatDuration,
+  isActive,
+  isSameOrInside,
+  isSyncing,
+  jobPath,
+} from './jobs'
 import { aJob } from '../test/fixtures'
 
 describe('isActive', () => {
@@ -101,5 +109,15 @@ describe('formatDuration', () => {
     [125, '2 min 5 s'],
   ])('%i seconds → %s', (seconds, expected) => {
     expect(formatDuration({ started_at: at(0), finished_at: at(seconds) })).toBe(expected)
+  })
+})
+
+describe('isSyncing', () => {
+  it('is true only while a sync job is queued or running', () => {
+    expect(isSyncing(undefined)).toBe(false)
+    expect(isSyncing([aJob({ kind: 'sync', status: 'completed' })])).toBe(false)
+    expect(isSyncing([aJob({ kind: 'scan', status: 'running' })])).toBe(false)
+    expect(isSyncing([aJob({ kind: 'sync', status: 'queued' })])).toBe(true)
+    expect(isSyncing([aJob({ kind: 'sync', status: 'running' })])).toBe(true)
   })
 })

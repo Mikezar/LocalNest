@@ -30,7 +30,7 @@ Rather than assuming one search setup is best, LocalNest lets you test it on you
 - **Reproducible.** Models are pinned to a revision, and an index's model and chunk size never change after it is created.
 - **Deliberately small.** No authentication, backups, distributed workers or model training in the core release.
 
-**What works today:** adding files to the corpus and removing them again, creating indexes and building them in the background (parsing, chunking and embedding every file), seeing each file's status and chunks per index, and adding models from Hugging Face. Search and compare is the next milestone; see the roadmap.
+**What works today:** adding files to the corpus, removing them again and syncing them with changes on disk, creating indexes and building them in the background (parsing, chunking and embedding every file), seeing each file's status and chunks per index, and adding models from Hugging Face. Search and compare is the next milestone; see the roadmap.
 
 ## Architecture
 
@@ -124,7 +124,7 @@ Indexes now build from the corpus. Search and comparison come next.
 | 1 · Foundation | 🟢 Done | Backend service, tests and tooling |
 | 2 · Library Explorer | 🟢 Done | Browse folders and find files |
 | 3 · Indexes and models | 🟢 Done | Index setups and Hugging Face models |
-| 4 · Corpus | 🔵 In progress | Keep the corpus in sync with disk |
+| 4 · Corpus | 🟢 Done | Add, remove and sync files with disk |
 | 5 · Indexing | 🔵 In progress | Reliable, verifiable index builds |
 | 6 · Search and compare | ⚪ Next | Keyword, semantic and hybrid search side by side |
 | 7 · Local and cloud embedding providers | ⚪ Planned | One interface for local and cloud models |
@@ -153,13 +153,13 @@ Indexes now build from the corpus. Search and comparison come next.
 - [x] Choose an embedding model and chunk size for each index
 - [x] Add embedding models from Hugging Face
 
-### 🔵 In progress
-
 **4 · Corpus**
 
 - [x] Add files and folders
 - [x] Remove files from the corpus
-- [ ] Keep the corpus in sync with changes on disk
+- [x] Keep the corpus in sync with changes on disk
+
+### 🔵 In progress
 
 **5 · Indexing**
 

@@ -24,8 +24,9 @@ interface JobItem {
   detail: string | null
 }
 
-/** What a job works on: a scan's folder or file, an index job's index. */
+/** What a job works on: a scan's folder or file, an index job's index, a sync's whole corpus. */
 function jobItem(job: Job, indexes: IndexSetup[] | undefined): JobItem {
+  if (job.kind === 'sync') return { name: 'Corpus', detail: 'Every added file' }
   const path = jobPath(job)
   if (path) return { name: baseName(path), detail: path }
   const indexId = jobIndexId(job)

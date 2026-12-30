@@ -1,6 +1,6 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 
-import { addToIndex, getJobs } from '../api/client'
+import { addToIndex, getJobs, syncCorpus } from '../api/client'
 import { isActive } from '../lib/jobs'
 
 /** Fast enough to feel live while something runs; no polling once everything is done. */
@@ -22,6 +22,15 @@ export function useAddToIndex() {
   const queryClient = useQueryClient()
   return useMutation({
     mutationFn: (path: string) => addToIndex(path),
+    onSettled: () => queryClient.invalidateQueries({ queryKey: JOBS_KEY }),
+  })
+}
+
+/** Queues a sync of the corpus with disk, then refreshes the job list. */
+export function useSyncCorpus() {
+  const queryClient = useQueryClient()
+  return useMutation({
+    mutationFn: () => syncCorpus(),
     onSettled: () => queryClient.invalidateQueries({ queryKey: JOBS_KEY }),
   })
 }

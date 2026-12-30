@@ -61,3 +61,14 @@ def test_delete_documents_rejects_an_empty_list(client: TestClient) -> None:
     response = client.post("/documents/delete", json={"ids": []})
 
     assert response.status_code == 422
+
+
+def test_sync_queues_a_job_and_reuses_a_queued_one(client: TestClient) -> None:
+    first = client.post("/documents/sync")
+    second = client.post("/documents/sync")
+
+    assert first.status_code == 202
+    assert first.json()["status"] == "queued"
+    assert second.status_code == 202
+    assert second.json()["job_id"] == first.json()["job_id"]
+    assert [job["kind"] for job in client.get("/jobs").json()] == ["sync"]

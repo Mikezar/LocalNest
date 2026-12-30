@@ -11,7 +11,7 @@ from localnest.documents.discovery import (
     is_directory_supported,
     is_file_supported,
 )
-from localnest.jobs.models import ScanJobPayload
+from localnest.jobs.models import ScanJobPayload, SyncJobPayload
 
 logger = logging.getLogger(__name__)
 
@@ -40,5 +40,24 @@ def create_scan_job(session: Session, path: Path) -> Job:
     session.commit()
 
     logger.info("Created scan job with ID %s for path %s", job.id, path)
+
+    return job
+
+
+def create_sync_job(session: Session) -> Job:
+    """Queue a sync of the corpus with disk. A sync that is still queued is reused."""
+    queued = session.scalar(
+        select(Job).where(Job.kind == JobKind.SYNC, Job.status == JobStatus.QUEUED).limit(1)
+    )
+    if queued is not None:
+        return queued
+
+    job = Job(
+        kind=JobKind.SYNC, status=JobStatus.QUEUED, payload=dataclasses.asdict(SyncJobPayload())
+    )
+    session.add(job)
+    session.commit()
+
+    logger.info("Created sync job with ID %s", job.id)
 
     return job

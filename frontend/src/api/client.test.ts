@@ -17,6 +17,7 @@ import {
   listDirectory,
   scanDirectory,
   searchModels,
+  syncCorpus,
 } from './client'
 
 const fetchMock = vi.fn()
@@ -94,6 +95,14 @@ describe('getDocuments', () => {
   it('lists registered documents with a GET to /documents', async () => {
     await getDocuments()
     expect(fetchMock).toHaveBeenCalledWith('/api/documents')
+  })
+})
+
+describe('syncCorpus', () => {
+  it('POSTs to /documents/sync and returns the queued job', async () => {
+    fetchMock.mockResolvedValue(jsonResponse(202, { job_id: 'sync-1', status: 'queued' }))
+    await expect(syncCorpus()).resolves.toEqual({ job_id: 'sync-1', status: 'queued' })
+    expect(fetchMock).toHaveBeenCalledWith('/api/documents/sync', { method: 'POST' })
   })
 })
 

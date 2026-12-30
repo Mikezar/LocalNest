@@ -44,6 +44,7 @@ class DocumentTaskStatus(StrEnum):
 class JobKind(StrEnum):
     SCAN = auto()
     INDEX = auto()
+    SYNC = auto()
 
 
 class IndexDocumentStatus(StrEnum):
@@ -82,6 +83,27 @@ class Document(Base):
         cascade="all, delete-orphan",
         passive_deletes=True,
     )
+
+    def changed_on_disk(self, modified_at: datetime, size_bytes: int) -> bool:
+        return self.modified_at_disk != modified_at or self.size_bytes != size_bytes
+
+    def mark_stale(self, modified_at: datetime, size_bytes: int) -> None:
+        """The file changed on disk; its indexes hold old content until they catch up."""
+        self.status = DocumentStatus.STALE
+        self.modified_at_disk = modified_at
+        self.size_bytes = size_bytes
+
+    def mark_missing(self) -> None:
+        """The file is no longer at its path. Its rows, chunks and vectors are kept."""
+        self.status = DocumentStatus.MISSING
+
+    def reset_status(self) -> None:
+        """Clear a stale or missing mark: nothing is wrong with the file on disk any more.
+
+        NEW is the resting status, the one every document is created with. It says nothing
+        about indexing; that is tracked per index on `IndexDocument`.
+        """
+        self.status = DocumentStatus.NEW
 
 
 class Job(Base):

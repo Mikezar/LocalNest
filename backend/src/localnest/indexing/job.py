@@ -30,6 +30,7 @@ from localnest.indexing.models import (
     VectorPoint,
 )
 from localnest.indexing.processing import DocumentProcessor
+from localnest.indexing.services import clear_stale_when_indexed
 from localnest.indexing.vectors import VectorStore
 from localnest.jobs.queue import MAX_ERROR_LENGTH
 
@@ -116,6 +117,7 @@ class IndexJobRunner:
             case Unchanged():
                 row.status = IndexDocumentStatus.INDEXED
                 row.error = None
+                clear_stale_when_indexed(session, file.document_id)
                 return []
 
             case Failed(error=error):
@@ -157,6 +159,7 @@ class IndexJobRunner:
                 row.indexed_at = utc_now()
                 row.content_hash = result.content_hash
                 row.chunk_count = len(chunks)
+                clear_stale_when_indexed(session, file.document_id)
                 return old_chunk_ids
 
 

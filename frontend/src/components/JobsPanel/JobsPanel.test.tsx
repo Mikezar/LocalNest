@@ -60,6 +60,18 @@ describe('JobsPanel', () => {
     ).toBeInTheDocument()
   })
 
+  it('describes a sync job as covering the whole corpus', async () => {
+    vi.mocked(getJobs).mockResolvedValue([aJob({ kind: 'sync', payload: {} })])
+    renderWithProviders(<JobsPanel />)
+
+    const [row] = await screen.findAllByRole('row').then((all) => all.slice(1))
+    const cells = within(row).getAllByRole('cell')
+    expect(cells[1]).toHaveTextContent('Corpus')
+    expect(cells[1]).toHaveTextContent('Every added file')
+    expect(cells[2]).toHaveTextContent('Sync files')
+    expect(cells[2]).toHaveAttribute('title', 'Checks every added file for changes on disk')
+  })
+
   it('says what unfinished jobs are doing', async () => {
     vi.mocked(getJobs).mockResolvedValue([
       aJob({ id: 'a', status: 'running', finished_at: null }),

@@ -22,6 +22,7 @@ from localnest.indexing.vectors import QdrantVectorStore
 from localnest.jobs import router as jobs_router
 from localnest.jobs.queue import requeue_interrupted_jobs
 from localnest.jobs.scan import run_scan_job
+from localnest.jobs.sync import run_sync_job
 from localnest.jobs.worker import JobWorker
 from localnest.schemas import HealthResponse
 
@@ -60,7 +61,11 @@ async def lifespan(app: FastAPI) -> AsyncGenerator[None]:
         worker = JobWorker(
             session_factory,
             poll_interval=runtime_settings.worker_poll_interval,
-            handlers={JobKind.SCAN: run_scan_job, JobKind.INDEX: index_job_runner},
+            handlers={
+                JobKind.SCAN: run_scan_job,
+                JobKind.SYNC: run_sync_job,
+                JobKind.INDEX: index_job_runner,
+            },
         )
         worker.start()
     app.state.worker = worker

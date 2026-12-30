@@ -17,9 +17,9 @@ class FileSystem(BaseModel):
     children: list[FileSystem] | None = None
 
 
-class ScanDirectoryResponse(BaseModel):
-    job_id: uuid.UUID = Field(..., description="The ID of the created scan job")
-    status: JobStatus = Field(..., description="The status of the created scan job")
+class JobQueuedResponse(BaseModel):
+    job_id: uuid.UUID = Field(..., description="The ID of the queued job")
+    status: JobStatus = Field(..., description="The status of the queued job")
 
 
 class DocumentResponse(BaseModel):

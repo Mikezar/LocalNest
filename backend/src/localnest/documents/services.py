@@ -7,14 +7,13 @@ from sqlalchemy.orm import Session
 
 from localnest.db.constants import LOOKUP_BATCH_SIZE
 from localnest.db.models import Document, DocumentStatus
-from localnest.db.session import SessionDep
 from localnest.documents.models import DocumentFile
 from localnest.indexing.services import detach_documents
 from localnest.indexing.vectors import VectorStore
 
 
-def get_documents(session: SessionDep) -> list[Document]:
-    return [document for document in session.scalars(select(Document)).all()]
+def get_documents(session: Session) -> list[Document]:
+    return list(session.scalars(select(Document)))
 
 
 def get_documents_by_keys(session: Session, path_keys: Iterable[str]) -> dict[str, Document]:
@@ -54,13 +53,3 @@ def delete_documents(
 
     for index_id in index_ids:
         vector_store.delete_documents(index_id, list(ids))
-
-
-def has_changed_on_disk(document: Document, file: DocumentFile) -> bool:
-    return document.modified_at_disk != file.modified_at or document.size_bytes != file.size_bytes
-
-
-def mark_stale(document: Document, file: DocumentFile) -> None:
-    document.status = DocumentStatus.STALE
-    document.modified_at_disk = file.modified_at
-    document.size_bytes = file.size_bytes

@@ -17,7 +17,7 @@ export interface FileSystemNode {
   children?: FileSystemNode[] | null
 }
 
-export type JobKind = 'scan' | 'index'
+export type JobKind = 'scan' | 'index' | 'sync'
 export type JobStatus = 'queued' | 'running' | 'completed' | 'failed'
 
 /** GET /jobs and GET /jobs/{id}. Times are ISO strings in UTC. */
@@ -53,7 +53,7 @@ export interface IndexedDocument {
   indexes_failed: number
 }
 
-/** POST /directories/{path} (202). */
+/** POST /directories/{path} and POST /documents/sync (202): the job that was queued. */
 export interface AddToIndexResponse {
   job_id: string
   status: JobStatus

@@ -1,5 +1,6 @@
 .filters {
   display: flex;
+  flex-wrap: wrap;
   gap: 12px;
   padding: 12px 24px;
   border-bottom: 1px solid var(--divider);
@@ -213,4 +214,27 @@
 .removeList {
   margin: 0;
   padding-left: 18px;
+}
+
+/* The header's Sync: its icon turns while a sync job is queued or running. */
+.spin {
+  animation: spin 0.9s linear infinite;
+}
+
+@keyframes spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .spin {
+    animation: none;
+  }
+}
+
+.syncError {
+  align-self: center;
+  color: var(--danger);
+  font-size: 13px;
 }

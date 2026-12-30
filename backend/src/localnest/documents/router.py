@@ -10,7 +10,7 @@ from localnest.documents.schemas import (
     DeleteDocumentsRequest,
     DocumentResponse,
     FileSystem,
-    ScanDirectoryResponse,
+    JobQueuedResponse,
     to_file_system_dto,
 )
 from localnest.documents.services import delete_documents as delete_indexed_documents
@@ -18,7 +18,7 @@ from localnest.documents.services import get_documents
 from localnest.indexing.dependencies import VectorStoreDep
 from localnest.indexing.models import DocumentProgress
 from localnest.indexing.services import count_indexes, get_document_progress
-from localnest.jobs.services import create_scan_job
+from localnest.jobs.services import create_scan_job, create_sync_job
 
 router = APIRouter()
 
@@ -43,7 +43,7 @@ def read_directory(path: str, depth: Annotated[int, Query(ge=0, le=10)] = 1) -> 
 
 
 @router.post("/directories/{path:path}", status_code=202)
-def scan_directory(session: SessionDep, path: str) -> ScanDirectoryResponse:
+def scan_directory(session: SessionDep, path: str) -> JobQueuedResponse:
     try:
         job = create_scan_job(session, Path(path))
     except FileNotFoundError as e:
@@ -51,7 +51,7 @@ def scan_directory(session: SessionDep, path: str) -> ScanDirectoryResponse:
     except NotADirectoryError as e:
         raise HTTPException(status_code=400, detail=str(e)) from e
 
-    return ScanDirectoryResponse(job_id=job.id, status=job.status)
+    return JobQueuedResponse(job_id=job.id, status=job.status)
 
 
 @router.get("/documents")
@@ -66,6 +66,14 @@ def read_documents(session: SessionDep) -> list[DocumentResponse]:
         )
         for document in documents
     ]
+
+
+@router.post("/documents/sync", status_code=202)
+def sync_documents(session: SessionDep) -> JobQueuedResponse:
+    """Queue a check of every corpus file against disk."""
+    job = create_sync_job(session)
+
+    return JobQueuedResponse(job_id=job.id, status=job.status)
 
 
 @router.post("/documents/delete", status_code=204)

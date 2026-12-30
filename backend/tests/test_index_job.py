@@ -23,7 +23,7 @@ from localnest.db.models import (
     Model,
     utc_now,
 )
-from localnest.documents.services import delete_indexed_documents
+from localnest.documents.services import delete_documents
 from localnest.indexes.schemas import CreateIndexRequest
 from localnest.indexes.services import create_index, delete_index
 from localnest.indexing.job import IndexJobRunner
@@ -473,7 +473,7 @@ def test_deleting_documents_removes_their_rows_and_vectors_from_every_index(
     run_all_jobs(worker)
     a = document_named(session, "a.txt")
 
-    delete_indexed_documents(session, vector_store, [a.id])
+    delete_documents(session, vector_store, [a.id])
 
     session.expire_all()
     assert session.get(Document, a.id) is None
@@ -506,7 +506,7 @@ def test_deleting_a_document_in_no_index_touches_no_collection(
 ) -> None:
     a = add_document(session, library / "a.txt")
 
-    delete_indexed_documents(session, vector_store, [a.id])
+    delete_documents(session, vector_store, [a.id])
 
     assert session.get(Document, a.id) is None
 
@@ -514,7 +514,7 @@ def test_deleting_a_document_in_no_index_touches_no_collection(
 def test_deleting_unknown_documents_does_nothing(
     session: Session, indexed: Index, vector_store: QdrantVectorStore
 ) -> None:
-    delete_indexed_documents(session, vector_store, [uuid.uuid4()])
+    delete_documents(session, vector_store, [uuid.uuid4()])
 
     session.expire_all()
     assert chunk_count(session, indexed.id) == 5
@@ -531,7 +531,7 @@ def test_deleting_a_document_removes_its_tasks(
     session.add(DocumentTask(job_id=job.id, document_id=a.id, status=DocumentTaskStatus.SUCCEEDED))
     session.commit()
 
-    delete_indexed_documents(session, vector_store, [a.id])
+    delete_documents(session, vector_store, [a.id])
 
     # The database cascades the task rows itself: foreign keys are on for every connection.
     assert session.scalar(select(func.count()).select_from(DocumentTask)) == 0
@@ -556,7 +556,7 @@ def test_a_file_deleted_while_being_built_is_skipped_and_the_job_completes(
         # Runs while a.txt is being built: the job has read its row but not saved anything.
         if "alpha one" in texts:
             with session_factory() as other:
-                delete_indexed_documents(other, vector_store, [a.id])
+                delete_documents(other, vector_store, [a.id])
         return embed(spec, texts)
 
     monkeypatch.setattr(embedder, "embed_documents", delete_a_while_embedding)
@@ -569,3 +569,71 @@ def test_a_file_deleted_while_being_built_is_skipped_and_the_job_completes(
     assert statuses(session, index.id) == {"b.md": IndexDocumentStatus.INDEXED}
     assert chunk_count(session, index.id) == 2
     assert vector_store.count(index.id) == 2
+
+
+def test_a_changed_file_is_in_sync_once_every_index_has_caught_up(
+    session: Session, library: Path, model: Model, worker: JobWorker
+) -> None:
+    a = add_document(session, library / "a.txt")
+    new_index(session, model, "first")
+    new_index(session, model, "second")
+    run_all_jobs(worker)
+    (library / "a.txt").write_text("alpha changed\n")
+    a.status = DocumentStatus.STALE
+    queue_in_every_index(session, [a.id])
+    session.commit()
+
+    assert worker.run_job()
+    session.expire_all()
+    assert document_named(session, "a.txt").status == DocumentStatus.STALE
+
+    assert worker.run_job()
+    session.expire_all()
+    assert document_named(session, "a.txt").status == DocumentStatus.NEW
+
+
+def test_a_touched_but_unchanged_file_is_in_sync_after_its_index_ran(
+    session: Session, library: Path, indexed: Index, worker: JobWorker
+) -> None:
+    a = document_named(session, "a.txt")
+    a.status = DocumentStatus.STALE
+    queue_in_every_index(session, [a.id])
+    session.commit()
+
+    run_all_jobs(worker)
+    session.expire_all()
+
+    assert document_named(session, "a.txt").status == DocumentStatus.NEW
+    assert statuses(session, indexed.id)["a.txt"] == IndexDocumentStatus.INDEXED
+
+
+def test_a_changed_file_stays_stale_when_reindexing_fails(
+    session: Session,
+    library: Path,
+    indexed: Index,
+    worker: JobWorker,
+    processor: FakeDocumentProcessor,
+) -> None:
+    (library / "a.txt").write_text("alpha changed\n")
+    processor.failing.add("a.txt")
+    a = document_named(session, "a.txt")
+    a.status = DocumentStatus.STALE
+    queue_in_every_index(session, [a.id])
+    session.commit()
+
+    run_all_jobs(worker)
+    session.expire_all()
+
+    assert document_named(session, "a.txt").status == DocumentStatus.STALE
+    assert statuses(session, indexed.id)["a.txt"] == IndexDocumentStatus.FAILED
+
+
+def test_a_new_index_skips_missing_files(session: Session, library: Path, model: Model) -> None:
+    add_document(session, library / "a.txt")
+    gone = add_document(session, library / "gone.txt")
+    gone.status = DocumentStatus.MISSING
+    session.commit()
+
+    index = new_index(session, model)
+
+    assert set(statuses(session, index.id)) == {"a.txt"}

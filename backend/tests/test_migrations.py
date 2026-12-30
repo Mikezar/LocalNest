@@ -52,6 +52,16 @@ def test_document_status_check_matches_the_enum(database_url: str) -> None:
     assert "'pending'" not in status_check["sqltext"]
 
 
+def test_job_kind_check_matches_the_enum(database_url: str) -> None:
+    engine = create_engine(database_url)
+    checks = inspect(engine).get_check_constraints("jobs")
+    engine.dispose()
+
+    (kind_check,) = [check for check in checks if check["name"] == "job_kind"]
+    for value in ["scan", "index", "sync"]:
+        assert f"'{value}'" in kind_check["sqltext"]
+
+
 def test_index_document_status_check_matches_the_enum(database_url: str) -> None:
     engine = create_engine(database_url)
     checks = inspect(engine).get_check_constraints("index_documents")

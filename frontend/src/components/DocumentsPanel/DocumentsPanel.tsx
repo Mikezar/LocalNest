@@ -1,17 +1,20 @@
-import { Library, ListChecks, Plus, SearchX, Trash2 } from 'lucide-react'
+import { FolderSync, Library, ListChecks, Plus, SearchX, Trash2 } from 'lucide-react'
 import { useEffect, useMemo, useRef, useState } from 'react'
 
 import type { IndexedDocument } from '../../api/types'
 import { useDocumentIndexes } from '../../hooks/useDocumentIndexes'
 import { useDeleteDocuments, useDocuments } from '../../hooks/useDocuments'
+import { useJobs, useSyncCorpus } from '../../hooks/useJobs'
 import {
   DOCUMENT_INDEXING_LABELS,
+  DOCUMENT_STATUS_LABELS,
   diskIssue,
   documentIndexing,
   locationOf,
   type DocumentIndexing,
 } from '../../lib/documents'
 import { formatBytes, formatDate } from '../../lib/format'
+import { isSyncing } from '../../lib/jobs'
 import { ConfirmDialog } from '../ConfirmDialog/ConfirmDialog'
 import { DocumentDetails } from '../DocumentDetails/DocumentDetails'
 import { EmptyState } from '../EmptyState/EmptyState'
@@ -22,9 +25,12 @@ import { RefreshButton } from '../RefreshButton/RefreshButton'
 import local from './DocumentsPanel.module.css'
 import styles from '../../styles/tablePanel.module.css'
 
-type StatusFilter = DocumentIndexing | 'all'
+/** How far a file is indexed, or what a sync found wrong with it on disk. */
+type DiskFilter = 'stale' | 'missing'
+type StatusFilter = DocumentIndexing | DiskFilter | 'all'
 
-const STATUS_OPTIONS = Object.keys(DOCUMENT_INDEXING_LABELS) as DocumentIndexing[]
+const INDEXING_OPTIONS = Object.keys(DOCUMENT_INDEXING_LABELS) as DocumentIndexing[]
+const DISK_OPTIONS: DiskFilter[] = ['stale', 'missing']
 
 /** How many file names the remove dialog lists before it switches to a count. */
 const NAMES_SHOWN = 5
@@ -33,10 +39,26 @@ const byName = (a: IndexedDocument, b: IndexedDocument) =>
   a.name.localeCompare(b.name, undefined, { sensitivity: 'base' }) ||
   a.display_path.localeCompare(b.display_path)
 
-function matches(document: IndexedDocument, query: string, status: StatusFilter) {
-  if (status !== 'all' && documentIndexing(document) !== status) return false
-  if (query === '') return true
-  return document.display_path.toLowerCase().includes(query)
+function matchesQuery(document: IndexedDocument, query: string) {
+  return query === '' || document.display_path.toLowerCase().includes(query)
+}
+
+function matchesStatus(document: IndexedDocument, status: StatusFilter) {
+  if (status === 'all') return true
+  if (status === 'stale' || status === 'missing') return diskIssue(document) === status
+  return documentIndexing(document) === status
+}
+
+/** How many of the documents each filter option would show. */
+function countByStatus(documents: readonly IndexedDocument[]): Record<string, number> {
+  const counts: Record<string, number> = {}
+  for (const document of documents) {
+    const indexing = documentIndexing(document)
+    counts[indexing] = (counts[indexing] ?? 0) + 1
+    const disk = diskIssue(document)
+    if (disk) counts[disk] = (counts[disk] ?? 0) + 1
+  }
+  return counts
 }
 
 interface DocumentsPanelProps {
@@ -49,6 +71,9 @@ interface DocumentsPanelProps {
 export function DocumentsPanel({ highlightId = null, onAddFiles }: DocumentsPanelProps) {
   const documents = useDocuments()
   const remove = useDeleteDocuments()
+  const jobs = useJobs()
+  const sync = useSyncCorpus()
+  const syncing = sync.isPending || isSyncing(jobs.data)
   const [query, setQuery] = useState('')
   const [status, setStatus] = useState<StatusFilter>('all')
   const highlightRef = useRef<HTMLTableRowElement>(null)
@@ -71,7 +96,10 @@ export function DocumentsPanel({ highlightId = null, onAddFiles }: DocumentsPane
 
   const sorted = useMemo(() => [...(documents.data ?? [])].sort(byName), [documents.data])
   const needle = query.trim().toLowerCase()
-  const shown = sorted.filter((document) => matches(document, needle, status))
+  const searched = sorted.filter((document) => matchesQuery(document, needle))
+  const shown = searched.filter((document) => matchesStatus(document, status))
+  // Counts follow the search, so each option says how many rows it would show.
+  const counts = countByStatus(searched)
   const selected = sorted.find((document) => document.id === selectedId) ?? null
   const indexes = useDocumentIndexes(selected?.id ?? null)
   // Derived from the list, so files that disappear drop out of the selection by themselves.
@@ -138,15 +166,31 @@ export function DocumentsPanel({ highlightId = null, onAddFiles }: DocumentsPane
         </div>
         <div className={local.actions}>
           {sorted.length > 0 && (
-            <button
-              type="button"
-              className={`${styles.button} ${local.toggle}`}
-              aria-pressed={selecting}
-              onClick={selecting ? stopSelecting : startSelecting}
-            >
-              <ListChecks size={16} aria-hidden="true" />
-              Select
-            </button>
+            <>
+              <button
+                type="button"
+                className={styles.button}
+                title="Check every file for changes on disk"
+                disabled={syncing}
+                onClick={() => sync.mutate()}
+              >
+                <FolderSync
+                  size={16}
+                  className={syncing ? local.spin : undefined}
+                  aria-hidden="true"
+                />
+                {syncing ? 'Syncing…' : 'Sync'}
+              </button>
+              <button
+                type="button"
+                className={`${styles.button} ${local.toggle}`}
+                aria-pressed={selecting}
+                onClick={selecting ? stopSelecting : startSelecting}
+              >
+                <ListChecks size={16} aria-hidden="true" />
+                Select
+              </button>
+            </>
           )}
           <RefreshButton onRefresh={() => documents.refetch()} />
           {onAddFiles && (
@@ -191,13 +235,27 @@ export function DocumentsPanel({ highlightId = null, onAddFiles }: DocumentsPane
               value={status}
               onChange={(event) => setStatus(event.target.value as StatusFilter)}
             >
-              <option value="all">All statuses</option>
-              {STATUS_OPTIONS.map((option) => (
-                <option key={option} value={option}>
-                  {DOCUMENT_INDEXING_LABELS[option]}
-                </option>
-              ))}
+              <option value="all">All statuses ({searched.length})</option>
+              <optgroup label="Indexing">
+                {INDEXING_OPTIONS.map((option) => (
+                  <option key={option} value={option}>
+                    {DOCUMENT_INDEXING_LABELS[option]} ({counts[option] ?? 0})
+                  </option>
+                ))}
+              </optgroup>
+              <optgroup label="On disk">
+                {DISK_OPTIONS.map((option) => (
+                  <option key={option} value={option}>
+                    {DOCUMENT_STATUS_LABELS[option]} ({counts[option] ?? 0})
+                  </option>
+                ))}
+              </optgroup>
             </select>
+            {sync.isError && (
+              <span role="alert" className={local.syncError}>
+                Couldn't start the sync: {sync.error.message}
+              </span>
+            )}
           </div>
 
           {selecting && (

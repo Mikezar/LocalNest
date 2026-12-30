@@ -3,9 +3,16 @@ import userEvent from '@testing-library/user-event'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
 import { DocumentsPanel } from './DocumentsPanel'
-import { ApiError, deleteDocuments, getDocumentIndexes, getDocuments } from '../../api/client'
+import {
+  ApiError,
+  deleteDocuments,
+  getDocumentIndexes,
+  getDocuments,
+  getJobs,
+  syncCorpus,
+} from '../../api/client'
 import { formatDate } from '../../lib/format'
-import { aDocument, aDocumentIndex } from '../../test/fixtures'
+import { aDocument, aDocumentIndex, aJob } from '../../test/fixtures'
 import { renderWithProviders } from '../../test/utils'
 
 vi.mock('../../api/client', async (importOriginal) => ({
@@ -13,6 +20,8 @@ vi.mock('../../api/client', async (importOriginal) => ({
   getDocuments: vi.fn(),
   getDocumentIndexes: vi.fn(),
   deleteDocuments: vi.fn(),
+  getJobs: vi.fn(),
+  syncCorpus: vi.fn(),
 }))
 
 const saga = aDocument({
@@ -42,11 +51,23 @@ const notes = aDocument({
   extension: '.txt',
   status: 'new',
 })
+const runbook = aDocument({
+  id: 'runbook',
+  name: 'Old runbook.txt',
+  path_key: 'c:/ops/archive/old runbook.txt',
+  display_path: 'C:\\Ops\\Archive\\Old runbook.txt',
+  extension: '.txt',
+  status: 'missing',
+  indexes_total: 2,
+  indexes_indexed: 2,
+})
 
 beforeEach(() => {
   vi.mocked(getDocuments).mockReset()
   vi.mocked(getDocumentIndexes).mockReset().mockResolvedValue([aDocumentIndex()])
   vi.mocked(deleteDocuments).mockReset()
+  vi.mocked(getJobs).mockReset().mockResolvedValue([])
+  vi.mocked(syncCorpus).mockReset().mockResolvedValue({ job_id: 'sync-1', status: 'queued' })
 })
 
 function names() {
@@ -117,9 +138,36 @@ describe('DocumentsPanel', () => {
     renderWithProviders(<DocumentsPanel />)
     await user.selectOptions(
       await screen.findByRole('combobox', { name: 'Filter by status' }),
-      'Partly indexed',
+      'partial',
     )
     expect(names()).toEqual(['FastAPI.pdf'])
+  })
+
+  it('groups the filter into indexing and disk states, counting the rows each shows', async () => {
+    const user = userEvent.setup()
+    vi.mocked(getDocuments).mockResolvedValue([saga, notes, fastApi, runbook])
+    renderWithProviders(<DocumentsPanel />)
+    const filter = await screen.findByRole('combobox', { name: 'Filter by status' })
+
+    expect(
+      within(filter)
+        .getAllByRole('group')
+        .map((g) => g.getAttribute('label')),
+    ).toEqual(['Indexing', 'On disk'])
+    expect(within(filter).getByRole('option', { name: 'All statuses (4)' })).toBeInTheDocument()
+    expect(within(filter).getByRole('option', { name: 'Indexed (2)' })).toBeInTheDocument()
+    expect(within(filter).getByRole('option', { name: 'Changed (1)' })).toBeInTheDocument()
+    expect(within(filter).getByRole('option', { name: 'Missing (1)' })).toBeInTheDocument()
+
+    await user.selectOptions(filter, 'missing')
+    expect(names()).toEqual(['Old runbook.txt'])
+    await user.selectOptions(filter, 'stale')
+    expect(names()).toEqual(['Saga.md'])
+
+    // Counts follow the search, so they say what each option would show.
+    await user.type(screen.getByRole('searchbox', { name: 'Search documents' }), 'ops')
+    expect(within(filter).getByRole('option', { name: 'All statuses (1)' })).toBeInTheDocument()
+    expect(within(filter).getByRole('option', { name: 'Changed (0)' })).toBeInTheDocument()
   })
 
   it('says when nothing matches', async () => {
@@ -393,5 +441,62 @@ describe('DocumentsPanel select mode', () => {
       screen.queryByRole('complementary', { name: 'Document details' }),
     ).not.toBeInTheDocument()
     await vi.waitFor(() => expect(names()).toEqual(['Saga.md']))
+  })
+})
+
+describe('DocumentsPanel sync', () => {
+  it('queues a sync of the corpus and refreshes the jobs', async () => {
+    vi.mocked(getDocuments).mockResolvedValue([saga])
+    const user = userEvent.setup()
+    renderWithProviders(<DocumentsPanel />)
+
+    await user.click(await screen.findByRole('button', { name: 'Sync' }))
+
+    expect(syncCorpus).toHaveBeenCalledTimes(1)
+    await vi.waitFor(() => expect(getJobs).toHaveBeenCalledTimes(2))
+  })
+
+  it('is busy while a sync job is queued or running', async () => {
+    vi.mocked(getDocuments).mockResolvedValue([saga])
+    vi.mocked(getJobs).mockResolvedValue([
+      aJob({ kind: 'sync', status: 'queued', payload: {}, started_at: null, finished_at: null }),
+    ])
+    renderWithProviders(<DocumentsPanel />)
+
+    const button = await screen.findByRole('button', { name: 'Syncing…' })
+    expect(button).toBeDisabled()
+    expect(screen.queryByRole('button', { name: 'Sync' })).not.toBeInTheDocument()
+  })
+
+  it('says when the sync could not be started', async () => {
+    vi.mocked(getDocuments).mockResolvedValue([saga])
+    vi.mocked(syncCorpus).mockRejectedValue(new ApiError(0, 'Backend unreachable'))
+    const user = userEvent.setup()
+    renderWithProviders(<DocumentsPanel />)
+
+    await user.click(await screen.findByRole('button', { name: 'Sync' }))
+
+    expect(await screen.findByRole('alert')).toHaveTextContent(
+      "Couldn't start the sync: Backend unreachable",
+    )
+    expect(screen.getByRole('button', { name: 'Sync' })).toBeEnabled()
+  })
+
+  it('selects all missing files for removal in three clicks', async () => {
+    vi.mocked(getDocuments).mockResolvedValue([saga, notes, runbook])
+    const user = userEvent.setup()
+    renderWithProviders(<DocumentsPanel />)
+
+    await user.selectOptions(
+      await screen.findByRole('combobox', { name: 'Filter by status' }),
+      'missing',
+    )
+    await user.click(screen.getByRole('button', { name: 'Select' }))
+    await user.click(screen.getByRole('checkbox', { name: 'Select all shown documents' }))
+    await user.click(screen.getByRole('button', { name: 'Remove from corpus' }))
+
+    expect(screen.getByRole('alertdialog')).toHaveTextContent(
+      'Remove Old runbook.txt from the corpus?',
+    )
   })
 })
