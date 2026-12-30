@@ -18,6 +18,9 @@ import {
   scanDirectory,
   searchModels,
   syncCorpus,
+  documentFileUrl,
+  getDocumentBytes,
+  getDocumentText,
 } from './client'
 
 const fetchMock = vi.fn()
@@ -103,6 +106,41 @@ describe('syncCorpus', () => {
     fetchMock.mockResolvedValue(jsonResponse(202, { job_id: 'sync-1', status: 'queued' }))
     await expect(syncCorpus()).resolves.toEqual({ job_id: 'sync-1', status: 'queued' })
     expect(fetchMock).toHaveBeenCalledWith('/api/documents/sync', { method: 'POST' })
+  })
+})
+
+describe('documentFileUrl', () => {
+  it('points the browser at the served file', () => {
+    expect(documentFileUrl('doc-1')).toBe('/api/documents/doc-1/file')
+  })
+})
+
+describe('getDocumentText', () => {
+  it('GETs the file and returns its text as written', async () => {
+    fetchMock.mockResolvedValue(textResponse(200, 'alpha\n\nbeta'))
+    await expect(getDocumentText('doc-1')).resolves.toBe('alpha\n\nbeta')
+    expect(fetchMock).toHaveBeenCalledWith('/api/documents/doc-1/file')
+  })
+
+  it('surfaces the backend detail when the file is gone', async () => {
+    fetchMock.mockResolvedValue(jsonResponse(404, { detail: 'The file is not on disk' }))
+    await expect(getDocumentText('doc-1')).rejects.toMatchObject({
+      status: 404,
+      message: 'The file is not on disk',
+    })
+  })
+})
+
+describe('getDocumentBytes', () => {
+  it('GETs the file and returns its bytes', async () => {
+    const bytes = new Uint8Array([80, 75]).buffer
+    fetchMock.mockResolvedValue({
+      ok: true,
+      status: 200,
+      arrayBuffer: async () => bytes,
+    } as Response)
+    await expect(getDocumentBytes('doc-1')).resolves.toBe(bytes)
+    expect(fetchMock).toHaveBeenCalledWith('/api/documents/doc-1/file')
   })
 })
 

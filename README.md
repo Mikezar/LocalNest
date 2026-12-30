@@ -30,7 +30,7 @@ Rather than assuming one search setup is best, LocalNest lets you test it on you
 - **Reproducible.** Models are pinned to a revision, and an index's model and chunk size never change after it is created.
 - **Deliberately small.** No authentication, backups, distributed workers or model training in the core release.
 
-**What works today:** adding files to the corpus, removing them again and syncing them with changes on disk, creating indexes and building them in the background (parsing, chunking and embedding every file), seeing each file's status and chunks per index, and adding models from Hugging Face. Search and compare is the next milestone; see the roadmap.
+**What works today:** adding files to the corpus, removing them again and syncing them with changes on disk, creating indexes and building them in the background (parsing, chunking and embedding every file), seeing each file's status and chunks per index, previewing it, and adding models from Hugging Face. Search and compare is the next milestone; see the roadmap.
 
 ## Architecture
 

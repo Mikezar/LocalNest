@@ -60,10 +60,6 @@
   border-bottom-color: var(--primary);
 }
 
-.tab[aria-disabled='true'] {
-  opacity: 0.6;
-}
-
 .fields {
   display: grid;
   grid-template-columns: max-content minmax(0, 1fr);

@@ -17,30 +17,34 @@
   border-top: 1px solid var(--divider);
 }
 
+/* Three shared columns (name, status, note) so the badges line up whatever the name length. */
 .indexList {
   margin: 0;
   padding: 0;
   list-style: none;
-  display: flex;
-  flex-direction: column;
-  gap: 10px;
+  display: grid;
+  grid-template-columns: minmax(120px, 220px) max-content minmax(0, 1fr);
+  column-gap: 12px;
+  row-gap: 10px;
+  align-items: center;
 }
 
 .indexRow {
-  display: flex;
-  flex-wrap: wrap;
+  display: grid;
+  grid-template-columns: subgrid;
+  grid-column: 1 / -1;
+  column-gap: 12px;
+  row-gap: 4px;
   align-items: center;
-  gap: 8px 12px;
 }
 
 .indexName {
-  min-width: 120px;
   font-weight: 500;
   overflow-wrap: anywhere;
 }
 
 .indexError {
-  flex-basis: 100%;
+  grid-column: 1 / -1;
   margin: 0;
   color: var(--status-failed-fg);
   font-size: 13px;

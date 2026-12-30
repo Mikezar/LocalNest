@@ -1,7 +1,9 @@
+import uuid
 from pathlib import Path
 from typing import Annotated
 
 from fastapi import APIRouter, HTTPException, Query
+from fastapi.responses import FileResponse
 
 from localnest.db.models import Document
 from localnest.db.session import SessionDep
@@ -14,13 +16,20 @@ from localnest.documents.schemas import (
     to_file_system_dto,
 )
 from localnest.documents.services import delete_documents as delete_indexed_documents
-from localnest.documents.services import get_documents
+from localnest.documents.services import get_document, get_documents
 from localnest.indexing.dependencies import VectorStoreDep
 from localnest.indexing.models import DocumentProgress
 from localnest.indexing.services import count_indexes, get_document_progress
 from localnest.jobs.services import create_scan_job, create_sync_job
 
 router = APIRouter()
+
+MEDIA_TYPES = {
+    ".pdf": "application/pdf",
+    ".docx": "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
+    ".md": "text/markdown",
+    ".txt": "text/plain",
+}
 
 
 @router.get("/drives")
@@ -66,6 +75,25 @@ def read_documents(session: SessionDep) -> list[DocumentResponse]:
         )
         for document in documents
     ]
+
+
+@router.get("/documents/{document_id}/file")
+def read_document_file(document_id: uuid.UUID, session: SessionDep) -> FileResponse:
+    """The file itself, served inline so the browser can show it."""
+    document = get_document(session, document_id)
+    if document is None:
+        raise HTTPException(status_code=404, detail="Document not found")
+
+    path = Path(document.display_path)
+    if not path.is_file():
+        raise HTTPException(status_code=404, detail="The file is not on disk")
+
+    return FileResponse(
+        path,
+        media_type=MEDIA_TYPES.get(document.extension.lower(), "application/octet-stream"),
+        filename=document.name,
+        content_disposition_type="inline",
+    )
 
 
 @router.post("/documents/sync", status_code=202)

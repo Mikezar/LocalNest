@@ -11,7 +11,6 @@ import {
   FileText,
   FolderOpen,
   Hash,
-  Info,
   Layers,
   LoaderCircle,
   MousePointerClick,
@@ -234,24 +233,6 @@ export function DetailsPane({
           <X size={20} aria-hidden="true" />
         </button>
       </header>
-
-      <div role="tablist" className={styles.tabs}>
-        <button type="button" role="tab" aria-selected="true" className={styles.tab}>
-          <Info size={18} aria-hidden="true" />
-          Details
-        </button>
-        <button
-          type="button"
-          role="tab"
-          aria-selected="false"
-          aria-disabled="true"
-          title="Coming soon"
-          className={styles.tab}
-        >
-          <FileText size={18} aria-hidden="true" />
-          Preview
-        </button>
-      </div>
 
       <dl className={styles.fields}>
         <Field icon={FolderOpen} label="Path">

@@ -84,6 +84,25 @@ describe('DocumentDetails', () => {
     expect(screen.getByRole('tab', { name: 'Chunks' })).toHaveAttribute('aria-selected', 'true')
   })
 
+  it('shows the file itself in the Preview tab', async () => {
+    const user = userEvent.setup()
+    renderWithProviders(
+      <DocumentDetails
+        document={aDocument({ extension: '.pdf' })}
+        onClose={vi.fn()}
+        indexes={[]}
+      />,
+    )
+
+    await user.click(screen.getByRole('tab', { name: 'Preview' }))
+
+    expect(screen.getByTitle('Preview of a.pdf')).toHaveAttribute(
+      'src',
+      '/api/documents/doc-1/file',
+    )
+    expect(screen.getByRole('tab', { name: 'Preview' })).toHaveAttribute('aria-selected', 'true')
+  })
+
   it('closes', async () => {
     const onClose = vi.fn()
     render(<DocumentDetails document={aDocument()} indexes={null} onClose={onClose} />)
@@ -96,6 +115,7 @@ describe('DocumentDetails', () => {
     render(
       <DocumentDetails document={aDocument()} indexes={[]} onClose={vi.fn()} onRemove={onRemove} />,
     )
+    expect(screen.queryByText('The file on disk is not touched')).not.toBeInTheDocument()
     await userEvent.setup().click(screen.getByRole('button', { name: 'Remove from corpus' }))
     expect(onRemove).toHaveBeenCalled()
   })

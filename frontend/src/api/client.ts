@@ -128,6 +128,34 @@ export function getDocumentChunks(indexId: string, documentId: string): Promise<
   return request(`${API_BASE}/indexes/${indexId}/documents/${documentId}/chunks`)
 }
 
+/** Where the browser can load a corpus file itself, e.g. as the source of a PDF frame. */
+export function documentFileUrl(documentId: string): string {
+  return `${API_BASE}/documents/${documentId}/file`
+}
+
+async function fetchDocumentFile(documentId: string): Promise<Response> {
+  let response: Response
+  try {
+    response = await fetch(documentFileUrl(documentId))
+  } catch {
+    throw new ApiError(0, 'Backend unreachable')
+  }
+  if (!response.ok) {
+    throw new ApiError(response.status, await errorDetail(response))
+  }
+  return response
+}
+
+/** The text of a plain-text or Markdown corpus file, as written. */
+export async function getDocumentText(documentId: string): Promise<string> {
+  return (await fetchDocumentFile(documentId)).text()
+}
+
+/** The bytes of a corpus file, for rendering in the browser (Word files). */
+export async function getDocumentBytes(documentId: string): Promise<ArrayBuffer> {
+  return (await fetchDocumentFile(documentId)).arrayBuffer()
+}
+
 /** The embedding models the backend supports; new indexes must use one of these. */
 export function getModels(): Promise<EmbeddingModel[]> {
   return request(`${API_BASE}/models`)

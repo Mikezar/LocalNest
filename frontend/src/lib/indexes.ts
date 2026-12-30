@@ -1,4 +1,4 @@
-import type { EmbeddingModel, IndexSetup } from '../api/types'
+import type { EmbeddingModel, IndexSetup, DocumentIndexStatus } from '../api/types'
 
 /**
  * The chunk sizes offered for a new index. Coarse steps on purpose: indexes are compared at
@@ -36,4 +36,9 @@ export function indexBuildState(index: IndexSetup): IndexBuildState {
   if (index.documents_total === 0) return 'empty'
   if (done < index.documents_total) return 'building'
   return index.documents_failed > 0 ? 'partial' : 'built'
+}
+
+/** Indexes in the order the UI lists them: by name. */
+export function sortIndexesByName(indexes: readonly DocumentIndexStatus[]): DocumentIndexStatus[] {
+  return [...indexes].sort((a, b) => a.index_name.localeCompare(b.index_name))
 }

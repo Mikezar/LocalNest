@@ -38,10 +38,10 @@ describe('DetailsPane', () => {
     expect(screen.getByText('Not added')).toBeInTheDocument()
   })
 
-  it('shows unbuilt features as coming soon', () => {
+  it('has no tabs or coming-soon placeholders', () => {
     render(<DetailsPane node={fastApi} onClose={vi.fn()} />)
-    expect(screen.getByRole('tab', { name: 'Preview' })).toHaveAttribute('aria-disabled', 'true')
-    expect(screen.getByRole('tab', { name: 'Details' })).toHaveAttribute('aria-selected', 'true')
+    expect(screen.queryByRole('tab')).not.toBeInTheDocument()
+    expect(screen.queryByTitle('Coming soon')).not.toBeInTheDocument()
   })
 
   it('shows no placeholder buttons that do nothing', () => {

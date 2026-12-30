@@ -1,5 +1,6 @@
 import {
   Calendar,
+  FileText,
   FolderOpen,
   Info,
   Layers,
@@ -14,6 +15,7 @@ import type { DocumentIndexStatus, IndexedDocument } from '../../api/types'
 import { formatBytesExact, formatDate } from '../../lib/format'
 import { DocumentChunks } from '../DocumentChunks/DocumentChunks'
 import { DocumentIndexes } from '../DocumentIndexes/DocumentIndexes'
+import { DocumentPreview } from '../DocumentPreview/DocumentPreview'
 import { FileIcon } from '../FileIcon/FileIcon'
 import { diskIssue } from '../../lib/documents'
 import { DocumentIndexingBadge, DocumentStatusBadge } from '../StatusBadge/StatusBadge'
@@ -50,14 +52,15 @@ function Field({
   )
 }
 
-type Tab = 'details' | 'chunks'
+type Tab = 'details' | 'chunks' | 'preview'
 
 const TABS: { id: Tab; label: string; icon: LucideIcon }[] = [
   { id: 'details', label: 'Details', icon: Info },
   { id: 'chunks', label: 'Chunks', icon: Puzzle },
+  { id: 'preview', label: 'Preview', icon: FileText },
 ]
 
-/** An added file: where it is, how it stands in each index, and how each index chunked it. */
+/** An added file: where it is, how it stands in each index, how each chunked it, and the file itself. */
 export function DocumentDetails({ document, indexes, onClose, onRemove }: DocumentDetailsProps) {
   const [tab, setTab] = useState<Tab>('details')
   const indexedIn = (indexes ?? []).filter((entry) => entry.status === 'indexed')
@@ -99,6 +102,8 @@ export function DocumentDetails({ document, indexes, onClose, onRemove }: Docume
       <div role="tabpanel" id="document-panel" aria-labelledby={`document-tab-${tab}`}>
         {tab === 'chunks' ? (
           <DocumentChunks key={document.id} documentId={document.id} indexes={indexedIn} />
+        ) : tab === 'preview' ? (
+          <DocumentPreview key={document.id} document={document} />
         ) : (
           <DetailsTab document={document} indexes={indexes} onRemove={onRemove} />
         )}
@@ -147,7 +152,6 @@ function DetailsTab({
             <Trash2 size={16} aria-hidden="true" />
             Remove from corpus
           </button>
-          <span className={local.note}>The file on disk is not touched</span>
         </div>
       )}
     </div>

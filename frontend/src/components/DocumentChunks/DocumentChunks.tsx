@@ -5,6 +5,8 @@ import type { DocumentChunk, DocumentIndexStatus } from '../../api/types'
 import { useDocumentChunks } from '../../hooks/useDocumentChunks'
 import { EmptyState } from '../EmptyState/EmptyState'
 import { ErrorCard } from '../ErrorCard/ErrorCard'
+import { sortIndexesByName } from '../../lib/indexes'
+import { IndexPicker } from '../IndexPicker/IndexPicker'
 import styles from './DocumentChunks.module.css'
 
 interface DocumentChunksProps {
@@ -56,11 +58,10 @@ function Chunk({ chunk }: { chunk: DocumentChunk }) {
 
 /** How one index cut the document into chunks. Switching index shows another chunk size. */
 export function DocumentChunks({ documentId, indexes }: DocumentChunksProps) {
-  const options = [...indexes].sort((a, b) => a.index_name.localeCompare(b.index_name))
-  const [indexId, setIndexId] = useState(options[0]?.index_id ?? null)
+  const [indexId, setIndexId] = useState(sortIndexesByName(indexes)[0]?.index_id ?? null)
   const chunks = useDocumentChunks(indexId, documentId)
 
-  if (options.length === 0) {
+  if (indexes.length === 0) {
     return (
       <EmptyState
         icon={Puzzle}
@@ -72,16 +73,7 @@ export function DocumentChunks({ documentId, indexes }: DocumentChunksProps) {
   return (
     <div className={styles.chunks}>
       <div className={styles.toolbar}>
-        <label className={styles.picker}>
-          Index
-          <select value={indexId ?? ''} onChange={(event) => setIndexId(event.target.value)}>
-            {options.map((option) => (
-              <option key={option.index_id} value={option.index_id}>
-                {option.index_name}
-              </option>
-            ))}
-          </select>
-        </label>
+        <IndexPicker indexes={indexes} value={indexId} onChange={setIndexId} />
         {chunks.data && (
           <span className={styles.count}>
             {chunks.data.length} {chunks.data.length === 1 ? 'chunk' : 'chunks'}

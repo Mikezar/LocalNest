@@ -11,30 +11,6 @@
   gap: 12px;
 }
 
-.picker {
-  display: inline-flex;
-  align-items: center;
-  gap: 8px;
-  font-weight: 600;
-}
-
-.picker select {
-  padding: 6px 10px;
-  border: 1px solid var(--control-border);
-  border-radius: var(--radius-sm);
-  background: var(--card);
-  color: var(--text);
-  font: inherit;
-  font-weight: 400;
-  box-shadow: var(--shadow-xs);
-}
-
-.picker select:focus-visible {
-  outline: none;
-  border-color: var(--primary);
-  box-shadow: var(--focus-ring);
-}
-
 .count {
   color: var(--text-secondary);
   font-size: 13px;
