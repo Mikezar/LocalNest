@@ -4,3 +4,36 @@
   flex-direction: column;
   gap: 18px;
 }
+
+/* Removing the file from the corpus, below the Indexes section. */
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 12px;
+  padding-top: 18px;
+  border-top: 1px solid var(--divider);
+}
+
+.remove {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 7px 14px;
+  border: 1px solid var(--danger);
+  border-radius: var(--radius-sm);
+  background: var(--card);
+  color: var(--danger);
+  font-weight: 600;
+  box-shadow: var(--shadow-xs);
+}
+
+.remove:hover {
+  background: var(--danger);
+  color: #fff;
+}
+
+.note {
+  color: var(--text-secondary);
+  font-size: 13px;
+}

@@ -90,4 +90,18 @@ describe('DocumentDetails', () => {
     await userEvent.setup().click(screen.getByRole('button', { name: 'Close details' }))
     expect(onClose).toHaveBeenCalled()
   })
+
+  it('offers to remove the file from the corpus when given a handler', async () => {
+    const onRemove = vi.fn()
+    render(
+      <DocumentDetails document={aDocument()} indexes={[]} onClose={vi.fn()} onRemove={onRemove} />,
+    )
+    await userEvent.setup().click(screen.getByRole('button', { name: 'Remove from corpus' }))
+    expect(onRemove).toHaveBeenCalled()
+  })
+
+  it('has no remove button without a handler', () => {
+    render(<DocumentDetails document={aDocument()} indexes={[]} onClose={vi.fn()} />)
+    expect(screen.queryByRole('button', { name: 'Remove from corpus' })).not.toBeInTheDocument()
+  })
 })

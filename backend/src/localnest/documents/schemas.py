@@ -1,5 +1,6 @@
 import uuid
 from datetime import datetime
+from typing import Annotated
 
 from pydantic import BaseModel, Field
 
@@ -36,6 +37,13 @@ class DocumentResponse(BaseModel):
     indexes_total: int = Field(..., description="The total number of indexes for the document")
     indexes_indexed: int = Field(..., description="The number of indexes that have been indexed")
     indexes_failed: int = Field(..., description="The number of indexes that have failed")
+
+
+class DeleteDocumentsRequest(BaseModel):
+    ids: Annotated[
+        list[uuid.UUID],
+        Field(min_length=1, max_length=300, description="The IDs of the documents to delete"),
+    ]
 
 
 def to_file_system_dto(nodes: tuple[Node, ...]) -> list[FileSystem]:

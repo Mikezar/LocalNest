@@ -1,5 +1,4 @@
 import uuid
-from collections.abc import Iterator
 from pathlib import Path
 
 import pytest
@@ -13,20 +12,6 @@ from localnest.main import app
 MINILM = "sentence-transformers/all-MiniLM-L6-v2"
 # The built-in model seeded by migration 4985a40e1471, with a fixed id.
 MINILM_ID = "c8a592b8-72c3-42a2-9a8f-03b80228398a"
-
-
-@pytest.fixture
-def data_dir(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Path:
-    data_dir = tmp_path / "data"
-    monkeypatch.setenv("LOCALNEST_DATA_DIR", str(data_dir))
-    monkeypatch.setenv("LOCALNEST_WORKER_ENABLED", "false")
-    return data_dir
-
-
-@pytest.fixture
-def client(data_dir: Path) -> Iterator[TestClient]:
-    with TestClient(app) as client:
-        yield client
 
 
 def _body(**overrides: object) -> dict[str, object]:

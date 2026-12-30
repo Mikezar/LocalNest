@@ -1,9 +1,9 @@
-import { Library, Plus, SearchX } from 'lucide-react'
+import { Library, ListChecks, Plus, SearchX, Trash2 } from 'lucide-react'
 import { useEffect, useMemo, useRef, useState } from 'react'
 
 import type { IndexedDocument } from '../../api/types'
 import { useDocumentIndexes } from '../../hooks/useDocumentIndexes'
-import { useDocuments } from '../../hooks/useDocuments'
+import { useDeleteDocuments, useDocuments } from '../../hooks/useDocuments'
 import {
   DOCUMENT_INDEXING_LABELS,
   diskIssue,
@@ -12,6 +12,7 @@ import {
   type DocumentIndexing,
 } from '../../lib/documents'
 import { formatBytes, formatDate } from '../../lib/format'
+import { ConfirmDialog } from '../ConfirmDialog/ConfirmDialog'
 import { DocumentDetails } from '../DocumentDetails/DocumentDetails'
 import { EmptyState } from '../EmptyState/EmptyState'
 import { ErrorCard } from '../ErrorCard/ErrorCard'
@@ -24,6 +25,9 @@ import styles from '../../styles/tablePanel.module.css'
 type StatusFilter = DocumentIndexing | 'all'
 
 const STATUS_OPTIONS = Object.keys(DOCUMENT_INDEXING_LABELS) as DocumentIndexing[]
+
+/** How many file names the remove dialog lists before it switches to a count. */
+const NAMES_SHOWN = 5
 
 const byName = (a: IndexedDocument, b: IndexedDocument) =>
   a.name.localeCompare(b.name, undefined, { sensitivity: 'base' }) ||
@@ -44,11 +48,17 @@ interface DocumentsPanelProps {
 
 export function DocumentsPanel({ highlightId = null, onAddFiles }: DocumentsPanelProps) {
   const documents = useDocuments()
+  const remove = useDeleteDocuments()
   const [query, setQuery] = useState('')
   const [status, setStatus] = useState<StatusFilter>('all')
   const highlightRef = useRef<HTMLTableRowElement>(null)
   const [selectedId, setSelectedId] = useState<string | null>(highlightId)
   const [shownHighlight, setShownHighlight] = useState(highlightId)
+  // Select mode: checkboxes instead of the details pane, for removing several files at once.
+  const [selecting, setSelecting] = useState(false)
+  const [checked, setChecked] = useState<ReadonlySet<string>>(new Set())
+  // The files waiting for the user to confirm their removal.
+  const [removing, setRemoving] = useState<IndexedDocument[] | null>(null)
   // A document opened from Add files is selected, and the filters cleared so it shows.
   if (highlightId !== shownHighlight) {
     setShownHighlight(highlightId)
@@ -64,6 +74,10 @@ export function DocumentsPanel({ highlightId = null, onAddFiles }: DocumentsPane
   const shown = sorted.filter((document) => matches(document, needle, status))
   const selected = sorted.find((document) => document.id === selectedId) ?? null
   const indexes = useDocumentIndexes(selected?.id ?? null)
+  // Derived from the list, so files that disappear drop out of the selection by themselves.
+  const selection = sorted.filter((document) => checked.has(document.id))
+  const shownChecked = shown.filter((document) => checked.has(document.id)).length
+  const allShownChecked = shown.length > 0 && shownChecked === shown.length
 
   // Bring the document opened from Add files into view once the list has loaded.
   const loaded = documents.isSuccess
@@ -73,6 +87,45 @@ export function DocumentsPanel({ highlightId = null, onAddFiles }: DocumentsPane
     row.scrollIntoView?.({ block: 'center' })
     row.focus({ preventScroll: true })
   }, [loaded, highlightId])
+
+  const startSelecting = () => {
+    setSelecting(true)
+    setSelectedId(null)
+  }
+  const stopSelecting = () => {
+    setSelecting(false)
+    setChecked(new Set())
+  }
+  const toggle = (id: string) =>
+    setChecked((previous) => {
+      const next = new Set(previous)
+      if (!next.delete(id)) next.add(id)
+      return next
+    })
+  const toggleShown = () =>
+    setChecked((previous) => {
+      const next = new Set(previous)
+      for (const document of shown) {
+        if (allShownChecked) next.delete(document.id)
+        else next.add(document.id)
+      }
+      return next
+    })
+  const closeRemove = () => {
+    setRemoving(null)
+    remove.reset()
+  }
+  const confirmRemove = () => {
+    if (!removing) return
+    const ids = removing.map((document) => document.id)
+    remove.mutate(ids, {
+      onSuccess: () => {
+        closeRemove()
+        stopSelecting()
+        if (ids.includes(selectedId ?? '')) setSelectedId(null)
+      },
+    })
+  }
 
   return (
     <section className={styles.panel} aria-labelledby="documents-title">
@@ -84,6 +137,17 @@ export function DocumentsPanel({ highlightId = null, onAddFiles }: DocumentsPane
           <p className={styles.subtitle}>Every file your indexes are built from.</p>
         </div>
         <div className={local.actions}>
+          {sorted.length > 0 && (
+            <button
+              type="button"
+              className={`${styles.button} ${local.toggle}`}
+              aria-pressed={selecting}
+              onClick={selecting ? stopSelecting : startSelecting}
+            >
+              <ListChecks size={16} aria-hidden="true" />
+              Select
+            </button>
+          )}
           <RefreshButton onRefresh={() => documents.refetch()} />
           {onAddFiles && (
             <button type="button" className={local.primary} onClick={onAddFiles}>
@@ -136,6 +200,26 @@ export function DocumentsPanel({ highlightId = null, onAddFiles }: DocumentsPane
             </select>
           </div>
 
+          {selecting && (
+            <div role="toolbar" aria-label="Selected documents" className={local.selectionBar}>
+              <span className={local.count} data-empty={selection.length === 0} aria-live="polite">
+                {selection.length} selected
+              </span>
+              <button
+                type="button"
+                className={local.danger}
+                disabled={selection.length === 0}
+                onClick={() => setRemoving(selection)}
+              >
+                <Trash2 size={16} aria-hidden="true" />
+                Remove from corpus
+              </button>
+              <button type="button" className={local.done} onClick={stopSelecting}>
+                Done
+              </button>
+            </div>
+          )}
+
           {shown.length === 0 ? (
             <EmptyState icon={SearchX} message="No documents match these filters." />
           ) : (
@@ -144,6 +228,20 @@ export function DocumentsPanel({ highlightId = null, onAddFiles }: DocumentsPane
                 <table className={styles.table}>
                   <thead>
                     <tr>
+                      {selecting && (
+                        <th scope="col" className={local.check}>
+                          <input
+                            type="checkbox"
+                            aria-label="Select all shown documents"
+                            checked={allShownChecked}
+                            ref={(element) => {
+                              if (element)
+                                element.indeterminate = shownChecked > 0 && !allShownChecked
+                            }}
+                            onChange={toggleShown}
+                          />
+                        </th>
+                      )}
                       <th scope="col">Document</th>
                       <th scope="col">Status</th>
                       <th scope="col">Size</th>
@@ -158,11 +256,22 @@ export function DocumentsPanel({ highlightId = null, onAddFiles }: DocumentsPane
                         ref={document.id === highlightId ? highlightRef : undefined}
                         aria-current={document.id === selectedId ? 'true' : undefined}
                         tabIndex={document.id === highlightId ? -1 : undefined}
-                        className={
-                          document.id === selectedId ? `${local.row} ${local.selected}` : local.row
+                        className={rowClass(document, selectedId, checked)}
+                        onClick={() =>
+                          selecting ? toggle(document.id) : setSelectedId(document.id)
                         }
-                        onClick={() => setSelectedId(document.id)}
                       >
+                        {selecting && (
+                          <td className={local.check}>
+                            <input
+                              type="checkbox"
+                              aria-label={`Select ${document.name}`}
+                              checked={checked.has(document.id)}
+                              onClick={(event) => event.stopPropagation()}
+                              onChange={() => toggle(document.id)}
+                            />
+                          </td>
+                        )}
                         <td className={styles.main}>
                           <div className={local.document}>
                             <FileIcon
@@ -173,17 +282,21 @@ export function DocumentsPanel({ highlightId = null, onAddFiles }: DocumentsPane
                               }}
                             />
                             <div className={local.names}>
-                              <button
-                                type="button"
-                                className={`${styles.name} ${local.open}`}
-                                aria-pressed={document.id === selectedId}
-                                onClick={(event) => {
-                                  event.stopPropagation()
-                                  setSelectedId(document.id)
-                                }}
-                              >
-                                {document.name}
-                              </button>
+                              {selecting ? (
+                                <div className={styles.name}>{document.name}</div>
+                              ) : (
+                                <button
+                                  type="button"
+                                  className={`${styles.name} ${local.open}`}
+                                  aria-pressed={document.id === selectedId}
+                                  onClick={(event) => {
+                                    event.stopPropagation()
+                                    setSelectedId(document.id)
+                                  }}
+                                >
+                                  {document.name}
+                                </button>
+                              )}
                               <div className={styles.subline} title={document.display_path}>
                                 {locationOf(document.display_path)}
                               </div>
@@ -214,6 +327,7 @@ export function DocumentsPanel({ highlightId = null, onAddFiles }: DocumentsPane
                     document={selected}
                     indexes={indexes.data ?? null}
                     onClose={() => setSelectedId(null)}
+                    onRemove={() => setRemoving([selected])}
                   />
                 </aside>
               )}
@@ -221,6 +335,61 @@ export function DocumentsPanel({ highlightId = null, onAddFiles }: DocumentsPane
           )}
         </>
       )}
+
+      <ConfirmDialog
+        open={removing !== null}
+        title={removeTitle(removing ?? [])}
+        confirmLabel="Remove"
+        busyLabel="Removing…"
+        busy={remove.isPending}
+        error={
+          remove.isError
+            ? `Couldn't remove the ${removing?.length === 1 ? 'file' : 'files'}: ${remove.error.message}`
+            : null
+        }
+        onConfirm={confirmRemove}
+        onCancel={closeRemove}
+      >
+        <RemoveMessage documents={removing ?? []} />
+      </ConfirmDialog>
     </section>
+  )
+}
+
+function rowClass(
+  document: IndexedDocument,
+  selectedId: string | null,
+  checked: ReadonlySet<string>,
+) {
+  const classes = [local.row]
+  if (document.id === selectedId) classes.push(local.selected)
+  if (checked.has(document.id)) classes.push(local.checked)
+  return classes.join(' ')
+}
+
+function removeTitle(documents: IndexedDocument[]) {
+  return documents.length === 1
+    ? `Remove ${documents[0].name} from the corpus?`
+    : `Remove ${documents.length} files from the corpus?`
+}
+
+function RemoveMessage({ documents }: { documents: IndexedDocument[] }) {
+  const one = documents.length === 1
+  const more = documents.length - NAMES_SHOWN
+  return (
+    <>
+      {!one && (
+        <ul className={local.removeList}>
+          {documents.slice(0, NAMES_SHOWN).map((document) => (
+            <li key={document.id}>{document.name}</li>
+          ))}
+        </ul>
+      )}
+      {more > 0 && <p>and {more} more</p>}
+      <p>
+        {one ? 'Its' : 'Their'} chunks and vectors are removed from every index.{' '}
+        {one ? 'The file on disk is' : 'The files on disk are'} not touched.
+      </p>
+    </>
   )
 }

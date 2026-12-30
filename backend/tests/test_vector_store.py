@@ -50,13 +50,33 @@ def test_upsert_by_chunk_id_does_not_duplicate(store: QdrantVectorStore) -> None
     assert store.count(index_id) == 3
 
 
-def test_delete_document_removes_only_its_points(store: QdrantVectorStore) -> None:
+def test_delete_documents_removes_only_their_points(store: QdrantVectorStore) -> None:
     index_id = uuid.uuid4()
     store.create_collection(index_id, DIMENSIONS)
-    kept, deleted = uuid.uuid4(), uuid.uuid4()
-    store.upsert(index_id, points_for(kept, 2) + points_for(deleted, 3))
+    kept, first, second = uuid.uuid4(), uuid.uuid4(), uuid.uuid4()
+    store.upsert(index_id, points_for(kept, 2) + points_for(first, 3) + points_for(second, 1))
 
-    store.delete_document(index_id, deleted)
+    store.delete_documents(index_id, [first, second])
+
+    assert store.count(index_id) == 2
+
+
+def test_delete_documents_tolerates_a_missing_collection(
+    store: QdrantVectorStore, client: QdrantClient
+) -> None:
+    index_id = uuid.uuid4()
+
+    store.delete_documents(index_id, [uuid.uuid4()])
+
+    assert not client.collection_exists(QdrantVectorStore.collection_name(index_id))
+
+
+def test_delete_documents_with_no_ids_does_nothing(store: QdrantVectorStore) -> None:
+    index_id = uuid.uuid4()
+    store.create_collection(index_id, DIMENSIONS)
+    store.upsert(index_id, points_for(uuid.uuid4(), 2))
+
+    store.delete_documents(index_id, [])
 
     assert store.count(index_id) == 2
 

@@ -6,7 +6,11 @@ from localnest.db.models import Index
 from localnest.db.session import SessionDep
 from localnest.indexing.dependencies import VectorStoreDep
 from localnest.indexing.models import IndexProgress
-from localnest.indexing.services import get_index_progress
+from localnest.indexing.services import (
+    get_index_progress,
+    get_indexed_chunks,
+    get_indexed_documents,
+)
 
 from .schemas import (
     CreateIndexRequest,
@@ -16,7 +20,7 @@ from .schemas import (
 )
 from .services import create_index as create_index_service
 from .services import delete_index as delete_index_service
-from .services import get_indexed_chunks, get_indexed_documents, get_indexes
+from .services import get_indexes
 
 router = APIRouter()
 

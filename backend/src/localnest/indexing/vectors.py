@@ -18,7 +18,9 @@ class VectorStore(Protocol):
 
     def delete_points(self, index_id: uuid.UUID, chunk_ids: Sequence[uuid.UUID]) -> None: ...
 
-    def delete_document(self, index_id: uuid.UUID, document_id: uuid.UUID) -> None: ...
+    def delete_documents(self, index_id: uuid.UUID, document_ids: Sequence[uuid.UUID]) -> None:
+        """Remove every vector of these documents from the index."""
+        ...
 
     def drop_collection(self, index_id: uuid.UUID) -> None:
         """Drop the index's collection. Does nothing when it doesn't exist."""
@@ -78,10 +80,15 @@ class QdrantVectorStore:
             wait=True,
         )
 
-    def delete_document(self, index_id: uuid.UUID, document_id: uuid.UUID) -> None:
+    def delete_documents(self, index_id: uuid.UUID, document_ids: Sequence[uuid.UUID]) -> None:
+        name = self.collection_name(index_id)
+        # An index whose build never ran has no collection, and nothing to delete.
+        if not document_ids or not self._client.collection_exists(name):
+            return
+
         self._client.delete(
-            self.collection_name(index_id),
-            points_selector=models.FilterSelector(filter=_filter_document_by_id(document_id)),
+            name,
+            points_selector=models.FilterSelector(filter=_filter_documents_by_id(document_ids)),
             wait=True,
         )
 
@@ -95,9 +102,12 @@ class QdrantVectorStore:
         return self._client.count(self.collection_name(index_id), exact=True).count
 
 
-def _filter_document_by_id(document_id: uuid.UUID) -> models.Filter:
+def _filter_documents_by_id(document_ids: Sequence[uuid.UUID]) -> models.Filter:
     return models.Filter(
         must=[
-            models.FieldCondition(key=DOCUMENT_ID, match=models.MatchValue(value=str(document_id)))
+            models.FieldCondition(
+                key=DOCUMENT_ID,
+                match=models.MatchAny(any=[str(document_id) for document_id in document_ids]),
+            )
         ]
     )

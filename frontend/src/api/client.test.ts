@@ -5,6 +5,7 @@ import {
   addToIndex,
   ApiError,
   createIndex,
+  deleteDocuments,
   deleteIndex,
   deleteModel,
   getDocuments,
@@ -93,6 +94,22 @@ describe('getDocuments', () => {
   it('lists registered documents with a GET to /documents', async () => {
     await getDocuments()
     expect(fetchMock).toHaveBeenCalledWith('/api/documents')
+  })
+})
+
+describe('deleteDocuments', () => {
+  it('POSTs the ids to remove and accepts the empty 204 response', async () => {
+    fetchMock.mockResolvedValue({
+      ok: true,
+      status: 204,
+      json: () => Promise.reject(new SyntaxError()),
+    } as Response)
+    await expect(deleteDocuments(['doc-1', 'doc-2'])).resolves.toBeUndefined()
+    expect(fetchMock).toHaveBeenCalledWith('/api/documents/delete', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ ids: ['doc-1', 'doc-2'] }),
+    })
   })
 })
 

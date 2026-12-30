@@ -1,9 +1,9 @@
 import uuid
 
-from sqlalchemy import delete, select
+from sqlalchemy import select
 from sqlalchemy.orm import Session, selectinload
 
-from localnest.db.models import Chunk, Index, IndexDocument, Model
+from localnest.db.models import Index, Model
 from localnest.indexes.errors import (
     IncorrectChunkSizeError,
     IndexAlreadyExistsError,
@@ -11,7 +11,7 @@ from localnest.indexes.errors import (
     ModelNotFoundError,
 )
 from localnest.indexes.schemas import CreateIndexRequest
-from localnest.indexing.services import queue_whole_corpus
+from localnest.indexing.services import detach_index, queue_whole_corpus
 from localnest.indexing.vectors import VectorStore
 
 MIN_CHUNK_TOKENS = 64
@@ -21,28 +21,6 @@ def get_indexes(session: Session) -> list[Index]:
     return list(
         session.scalars(
             select(Index).options(selectinload(Index.model)).order_by(Index.created_at.desc())
-        )
-    )
-
-
-def get_indexed_documents(session: Session, document_id: uuid.UUID) -> list[IndexDocument]:
-    return list(
-        session.scalars(
-            select(IndexDocument)
-            .where(IndexDocument.document_id == document_id)
-            .order_by(IndexDocument.indexed_at.desc())
-        )
-    )
-
-
-def get_indexed_chunks(
-    session: Session, index_id: uuid.UUID, document_id: uuid.UUID
-) -> list[Chunk]:
-    return list(
-        session.scalars(
-            select(Chunk)
-            .where(Chunk.index_id == index_id, Chunk.document_id == document_id)
-            .order_by(Chunk.ordinal)
         )
     )
 
@@ -71,11 +49,11 @@ def create_index(session: Session, request: CreateIndexRequest) -> Index:
 
 def delete_index(session: Session, vector_store: VectorStore, id: uuid.UUID) -> None:
     index = session.get(Index, id)
+
     if index is None:
         raise IndexNotFoundError(id)
 
-    session.execute(delete(Chunk).where(Chunk.index_id == id))
-    session.execute(delete(IndexDocument).where(IndexDocument.index_id == id))
+    detach_index(session, id)
     session.delete(index)
     session.commit()
     vector_store.drop_collection(id)

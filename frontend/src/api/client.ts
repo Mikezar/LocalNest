@@ -104,6 +104,15 @@ export function getDocuments(): Promise<IndexedDocument[]> {
   return request(`${API_BASE}/documents`)
 }
 
+/** Removes files from the corpus: their rows, chunks and vectors. The files on disk stay. */
+export function deleteDocuments(ids: string[]): Promise<void> {
+  return request(`${API_BASE}/documents/delete`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ ids }),
+  })
+}
+
 /** How an added file stands in each index: indexed, pending or failed. */
 export function getDocumentIndexes(documentId: string): Promise<DocumentIndexStatus[]> {
   return request(`${API_BASE}/documents/${documentId}/indexes`)

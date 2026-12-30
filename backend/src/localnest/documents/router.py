@@ -7,12 +7,15 @@ from localnest.db.models import Document
 from localnest.db.session import SessionDep
 from localnest.documents import discover_filesystem, list_drives
 from localnest.documents.schemas import (
+    DeleteDocumentsRequest,
     DocumentResponse,
     FileSystem,
     ScanDirectoryResponse,
     to_file_system_dto,
 )
+from localnest.documents.services import delete_documents as delete_indexed_documents
 from localnest.documents.services import get_documents
+from localnest.indexing.dependencies import VectorStoreDep
 from localnest.indexing.models import DocumentProgress
 from localnest.indexing.services import count_indexes, get_document_progress
 from localnest.jobs.services import create_scan_job
@@ -63,6 +66,13 @@ def read_documents(session: SessionDep) -> list[DocumentResponse]:
         )
         for document in documents
     ]
+
+
+@router.post("/documents/delete", status_code=204)
+def delete_documents(
+    request: DeleteDocumentsRequest, session: SessionDep, vector_store: VectorStoreDep
+) -> None:
+    delete_indexed_documents(session, vector_store, request.ids)
 
 
 def _map_to_document_response(

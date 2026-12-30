@@ -1,4 +1,13 @@
-import { Calendar, FolderOpen, Info, Layers, Puzzle, X, type LucideIcon } from 'lucide-react'
+import {
+  Calendar,
+  FolderOpen,
+  Info,
+  Layers,
+  Puzzle,
+  Trash2,
+  X,
+  type LucideIcon,
+} from 'lucide-react'
 import { useState, type ReactNode } from 'react'
 
 import type { DocumentIndexStatus, IndexedDocument } from '../../api/types'
@@ -17,6 +26,8 @@ interface DocumentDetailsProps {
   /** How the document stands in each index; null while loading. */
   indexes: DocumentIndexStatus[] | null
   onClose(): void
+  /** Offers to remove the file from the corpus; the pane shows no such button without it. */
+  onRemove?(): void
 }
 
 function Field({
@@ -47,7 +58,7 @@ const TABS: { id: Tab; label: string; icon: LucideIcon }[] = [
 ]
 
 /** An added file: where it is, how it stands in each index, and how each index chunked it. */
-export function DocumentDetails({ document, indexes, onClose }: DocumentDetailsProps) {
+export function DocumentDetails({ document, indexes, onClose, onRemove }: DocumentDetailsProps) {
   const [tab, setTab] = useState<Tab>('details')
   const indexedIn = (indexes ?? []).filter((entry) => entry.status === 'indexed')
 
@@ -89,7 +100,7 @@ export function DocumentDetails({ document, indexes, onClose }: DocumentDetailsP
         {tab === 'chunks' ? (
           <DocumentChunks key={document.id} documentId={document.id} indexes={indexedIn} />
         ) : (
-          <DetailsTab document={document} indexes={indexes} />
+          <DetailsTab document={document} indexes={indexes} onRemove={onRemove} />
         )}
       </div>
     </div>
@@ -99,9 +110,11 @@ export function DocumentDetails({ document, indexes, onClose }: DocumentDetailsP
 function DetailsTab({
   document,
   indexes,
+  onRemove,
 }: {
   document: IndexedDocument
   indexes: DocumentIndexStatus[] | null
+  onRemove?(): void
 }) {
   return (
     <div className={local.detailsTab}>
@@ -127,6 +140,16 @@ function DetailsTab({
       </dl>
 
       {indexes && <DocumentIndexes indexes={indexes} />}
+
+      {onRemove && (
+        <div className={local.actions}>
+          <button type="button" className={local.remove} onClick={onRemove}>
+            <Trash2 size={16} aria-hidden="true" />
+            Remove from corpus
+          </button>
+          <span className={local.note}>The file on disk is not touched</span>
+        </div>
+      )}
     </div>
   )
 }

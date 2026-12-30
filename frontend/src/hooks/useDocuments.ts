@@ -1,7 +1,8 @@
-import { useQuery } from '@tanstack/react-query'
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 
-import { getDocuments } from '../api/client'
+import { deleteDocuments, getDocuments } from '../api/client'
 import { documentIndexing } from '../lib/documents'
+import { INDEXES_KEY } from './useIndexes'
 
 export const DOCUMENTS_KEY = ['documents'] as const
 
@@ -23,5 +24,23 @@ export function useDocuments() {
       })
         ? DOCUMENTS_POLL_MS
         : false,
+  })
+}
+
+/** Removes documents from the corpus and refreshes everything that counted them. */
+export function useDeleteDocuments() {
+  const queryClient = useQueryClient()
+  return useMutation({
+    mutationFn: (ids: string[]) => deleteDocuments(ids),
+    onSuccess: (_, ids) => {
+      // The removed files' own queries (indexes, chunks) must not refetch into 404s.
+      for (const id of ids) queryClient.removeQueries({ queryKey: ['documents', id] })
+    },
+    onSettled: () =>
+      Promise.all([
+        queryClient.invalidateQueries({ queryKey: DOCUMENTS_KEY }),
+        // Each index reports how many documents it has.
+        queryClient.invalidateQueries({ queryKey: INDEXES_KEY }),
+      ]),
   })
 }

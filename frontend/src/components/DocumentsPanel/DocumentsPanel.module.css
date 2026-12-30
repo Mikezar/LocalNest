@@ -126,3 +126,91 @@
   border-color: var(--primary-hover);
   background: var(--primary-hover);
 }
+
+/* Select mode: the header toggle, the toolbar above the table and the checkbox column. */
+.toggle[aria-pressed='true'] {
+  border-color: var(--primary);
+  background: var(--primary-light);
+  color: var(--primary);
+}
+
+.selectionBar {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 10px 24px;
+  border-bottom: 1px solid var(--divider);
+  background: var(--table-head-bg);
+}
+
+.count {
+  min-width: 90px;
+  font-weight: 600;
+}
+
+.count[data-empty='true'] {
+  color: var(--text-secondary);
+  font-weight: 500;
+}
+
+.danger {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 7px 14px;
+  border: 1px solid var(--danger);
+  border-radius: var(--radius-sm);
+  background: var(--card);
+  color: var(--danger);
+  font-weight: 600;
+  box-shadow: var(--shadow-xs);
+}
+
+.danger:hover:not(:disabled) {
+  background: var(--danger);
+  color: #fff;
+}
+
+.danger:disabled {
+  border-color: var(--control-border);
+  color: var(--muted);
+  box-shadow: none;
+}
+
+.done {
+  margin-left: auto;
+  padding: 7px 14px;
+  border: 1px solid var(--control-border);
+  border-radius: var(--radius-sm);
+  background: var(--card);
+  font-weight: 500;
+  box-shadow: var(--shadow-xs);
+}
+
+.done:hover {
+  background: var(--bg);
+}
+
+.check {
+  width: 44px;
+  padding-right: 0;
+}
+
+.check input {
+  width: 16px;
+  height: 16px;
+  margin: 3px 0 0;
+  accent-color: var(--primary);
+  cursor: pointer;
+}
+
+.row.checked,
+.row.checked:hover {
+  background: var(--primary-light);
+}
+
+/* The files named in the remove dialog. */
+.removeList {
+  margin: 0;
+  padding-left: 18px;
+}

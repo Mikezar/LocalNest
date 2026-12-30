@@ -3,10 +3,12 @@ from collections.abc import Collection
 from dataclasses import asdict
 from itertools import batched
 
-from sqlalchemy import func, select
+from sqlalchemy import delete, func, select
 from sqlalchemy.orm import Session
 
+from localnest.db.constants import LOOKUP_BATCH_SIZE
 from localnest.db.models import (
+    Chunk,
     Document,
     Index,
     IndexDocument,
@@ -15,7 +17,6 @@ from localnest.db.models import (
     JobKind,
     JobStatus,
 )
-from localnest.documents.services import LOOKUP_BATCH_SIZE
 from localnest.indexing.models import DocumentProgress, IndexProgress
 from localnest.jobs.models import IndexJobPayload
 
@@ -92,6 +93,56 @@ def get_document_progress(session: Session) -> dict[uuid.UUID, DocumentProgress]
         document_id: DocumentProgress(indexed=indexed, failed=failed)
         for document_id, indexed, failed in rows
     }
+
+
+def get_indexed_documents(session: Session, document_id: uuid.UUID) -> list[IndexDocument]:
+    """The indexed documents across all indexes for a given document ID."""
+    return list(
+        session.scalars(
+            select(IndexDocument)
+            .where(IndexDocument.document_id == document_id)
+            .order_by(IndexDocument.indexed_at.desc())
+        )
+    )
+
+
+def get_indexed_chunks(
+    session: Session, index_id: uuid.UUID, document_id: uuid.UUID
+) -> list[Chunk]:
+    return list(
+        session.scalars(
+            select(Chunk)
+            .where(Chunk.index_id == index_id, Chunk.document_id == document_id)
+            .order_by(Chunk.ordinal)
+        )
+    )
+
+
+def detach_documents(session: Session, document_ids: Collection[uuid.UUID]) -> list[uuid.UUID]:
+    """Removed metadata and chunks for the given documents.
+
+    Returns the ids of the indexes they were in, so the caller can clean up their vectors
+    once the deletion is committed. Does not commit.
+    """
+    if not document_ids:
+        return []
+
+    index_ids = list(
+        session.scalars(
+            select(IndexDocument.index_id)
+            .where(IndexDocument.document_id.in_(document_ids))
+            .distinct()
+        )
+    )
+    session.execute(delete(Chunk).where(Chunk.document_id.in_(document_ids)))
+    session.execute(delete(IndexDocument).where(IndexDocument.document_id.in_(document_ids)))
+    return index_ids
+
+
+def detach_index(session: Session, index_id: uuid.UUID) -> None:
+    """Forget everything the index knows about the corpus. Does not commit."""
+    session.execute(delete(Chunk).where(Chunk.index_id == index_id))
+    session.execute(delete(IndexDocument).where(IndexDocument.index_id == index_id))
 
 
 def count_indexes(session: Session) -> int:

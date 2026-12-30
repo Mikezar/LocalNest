@@ -1,5 +1,5 @@
 import uuid
-from collections.abc import Iterator
+from collections.abc import Iterator, Sequence
 from pathlib import Path
 
 import pytest
@@ -12,6 +12,8 @@ from localnest.db.models import (
     Chunk,
     Document,
     DocumentStatus,
+    DocumentTask,
+    DocumentTaskStatus,
     Index,
     IndexDocument,
     IndexDocumentStatus,
@@ -21,12 +23,14 @@ from localnest.db.models import (
     Model,
     utc_now,
 )
+from localnest.documents.services import delete_indexed_documents
 from localnest.indexes.schemas import CreateIndexRequest
 from localnest.indexes.services import create_index, delete_index
 from localnest.indexing.job import IndexJobRunner
-from localnest.indexing.models import DocumentProgress, IndexProgress
+from localnest.indexing.models import DocumentProgress, IndexProgress, ModelSpec
 from localnest.indexing.services import (
     count_indexes,
+    detach_documents,
     get_document_progress,
     get_index_progress,
     queue_in_every_index,
@@ -452,3 +456,116 @@ def test_interrupted_jobs_are_requeued(session: Session) -> None:
     session.refresh(job)
     assert job.status == JobStatus.QUEUED
     assert job.started_at is None
+
+
+def document_named(session: Session, name: str) -> Document:
+    return session.scalars(select(Document).where(Document.name == name)).one()
+
+
+def test_deleting_documents_removes_their_rows_and_vectors_from_every_index(
+    session: Session,
+    indexed: Index,
+    model: Model,
+    worker: JobWorker,
+    vector_store: QdrantVectorStore,
+) -> None:
+    other = new_index(session, model, "other")
+    run_all_jobs(worker)
+    a = document_named(session, "a.txt")
+
+    delete_indexed_documents(session, vector_store, [a.id])
+
+    session.expire_all()
+    assert session.get(Document, a.id) is None
+    for index in (indexed, other):
+        assert statuses(session, index.id) == {"b.md": IndexDocumentStatus.INDEXED}
+        assert chunk_count(session, index.id) == 2
+        assert vector_store.count(index.id) == 2
+
+
+def test_detach_documents_returns_only_the_indexes_the_files_were_in(
+    session: Session, library: Path, model: Model
+) -> None:
+    a = add_document(session, library / "a.txt")
+    first = new_index(session, model, "first")
+    b = add_document(session, library / "b.md")
+    # A new index queues the whole corpus, so only "second" has b.md.
+    second = new_index(session, model, "second")
+
+    index_ids = detach_documents(session, [b.id])
+    session.commit()
+
+    assert index_ids == [second.id]
+    assert statuses(session, first.id) == {"a.txt": IndexDocumentStatus.PENDING}
+    assert statuses(session, second.id) == {"a.txt": IndexDocumentStatus.PENDING}
+    assert session.get(Document, a.id) is not None
+
+
+def test_deleting_a_document_in_no_index_touches_no_collection(
+    session: Session, library: Path, vector_store: QdrantVectorStore
+) -> None:
+    a = add_document(session, library / "a.txt")
+
+    delete_indexed_documents(session, vector_store, [a.id])
+
+    assert session.get(Document, a.id) is None
+
+
+def test_deleting_unknown_documents_does_nothing(
+    session: Session, indexed: Index, vector_store: QdrantVectorStore
+) -> None:
+    delete_indexed_documents(session, vector_store, [uuid.uuid4()])
+
+    session.expire_all()
+    assert chunk_count(session, indexed.id) == 5
+    assert vector_store.count(indexed.id) == 5
+
+
+def test_deleting_a_document_removes_its_tasks(
+    session: Session, library: Path, vector_store: QdrantVectorStore
+) -> None:
+    a = add_document(session, library / "a.txt")
+    job = Job(kind=JobKind.SCAN, status=JobStatus.COMPLETED, payload={"path": str(library)})
+    session.add(job)
+    session.flush()
+    session.add(DocumentTask(job_id=job.id, document_id=a.id, status=DocumentTaskStatus.SUCCEEDED))
+    session.commit()
+
+    delete_indexed_documents(session, vector_store, [a.id])
+
+    # The database cascades the task rows itself: foreign keys are on for every connection.
+    assert session.scalar(select(func.count()).select_from(DocumentTask)) == 0
+
+
+def test_a_file_deleted_while_being_built_is_skipped_and_the_job_completes(
+    session: Session,
+    session_factory: sessionmaker[Session],
+    library: Path,
+    model: Model,
+    worker: JobWorker,
+    embedder: FakeEmbedder,
+    vector_store: QdrantVectorStore,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    a = add_document(session, library / "a.txt")
+    add_document(session, library / "b.md")
+    index = new_index(session, model)
+    embed = embedder.embed_documents
+
+    def delete_a_while_embedding(spec: ModelSpec, texts: Sequence[str]) -> list[list[float]]:
+        # Runs while a.txt is being built: the job has read its row but not saved anything.
+        if "alpha one" in texts:
+            with session_factory() as other:
+                delete_indexed_documents(other, vector_store, [a.id])
+        return embed(spec, texts)
+
+    monkeypatch.setattr(embedder, "embed_documents", delete_a_while_embedding)
+
+    run_all_jobs(worker)
+
+    session.expire_all()
+    job = session.scalars(select(Job).where(Job.kind == JobKind.INDEX)).one()
+    assert job.status == JobStatus.COMPLETED
+    assert statuses(session, index.id) == {"b.md": IndexDocumentStatus.INDEXED}
+    assert chunk_count(session, index.id) == 2
+    assert vector_store.count(index.id) == 2

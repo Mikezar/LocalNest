@@ -3,7 +3,7 @@ import userEvent from '@testing-library/user-event'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
 import { DocumentsPanel } from './DocumentsPanel'
-import { ApiError, getDocumentIndexes, getDocuments } from '../../api/client'
+import { ApiError, deleteDocuments, getDocumentIndexes, getDocuments } from '../../api/client'
 import { formatDate } from '../../lib/format'
 import { aDocument, aDocumentIndex } from '../../test/fixtures'
 import { renderWithProviders } from '../../test/utils'
@@ -12,6 +12,7 @@ vi.mock('../../api/client', async (importOriginal) => ({
   ...(await importOriginal<typeof import('../../api/client')>()),
   getDocuments: vi.fn(),
   getDocumentIndexes: vi.fn(),
+  deleteDocuments: vi.fn(),
 }))
 
 const saga = aDocument({
@@ -45,6 +46,7 @@ const notes = aDocument({
 beforeEach(() => {
   vi.mocked(getDocuments).mockReset()
   vi.mocked(getDocumentIndexes).mockReset().mockResolvedValue([aDocumentIndex()])
+  vi.mocked(deleteDocuments).mockReset()
 })
 
 function names() {
@@ -217,5 +219,179 @@ describe('DocumentsPanel status descriptions', () => {
 
     await user.click(screen.getByRole('button', { name: 'Close details' }))
     expect(screen.queryByRole('row', { current: true })).not.toBeInTheDocument()
+  })
+})
+
+describe('DocumentsPanel select mode', () => {
+  async function openSelectMode() {
+    const user = userEvent.setup()
+    renderWithProviders(<DocumentsPanel />)
+    await user.click(await screen.findByRole('button', { name: 'Select' }))
+    return user
+  }
+
+  function toolbar() {
+    return screen.queryByRole('toolbar', { name: 'Selected documents' })
+  }
+
+  it('turns checkboxes and the toolbar on, and off again with Done', async () => {
+    vi.mocked(getDocuments).mockResolvedValue([saga, notes, fastApi])
+    const user = await openSelectMode()
+
+    expect(toolbar()).toHaveTextContent('0 selected')
+    expect(screen.getAllByRole('checkbox')).toHaveLength(4)
+    expect(screen.getByRole('button', { name: 'Remove from corpus' })).toBeDisabled()
+    expect(screen.getByRole('button', { name: 'Select' })).toHaveAttribute('aria-pressed', 'true')
+
+    await user.click(screen.getByRole('checkbox', { name: 'Select Saga.md' }))
+    expect(toolbar()).toHaveTextContent('1 selected')
+
+    await user.click(screen.getByRole('button', { name: 'Done' }))
+    expect(toolbar()).not.toBeInTheDocument()
+    expect(screen.queryByRole('checkbox')).not.toBeInTheDocument()
+
+    await user.click(screen.getByRole('button', { name: 'Select' }))
+    expect(toolbar()).toHaveTextContent('0 selected')
+  })
+
+  it('selects only the shown rows with the header checkbox', async () => {
+    vi.mocked(getDocuments).mockResolvedValue([saga, notes, fastApi])
+    const user = await openSelectMode()
+    const search = screen.getByRole('searchbox', { name: 'Search documents' })
+
+    await user.type(search, 'fast')
+    await user.click(screen.getByRole('checkbox', { name: 'Select all shown documents' }))
+    expect(toolbar()).toHaveTextContent('1 selected')
+
+    await user.clear(search)
+    expect(screen.getByRole('checkbox', { name: 'Select FastAPI.pdf' })).toBeChecked()
+    expect(screen.getByRole('checkbox', { name: 'Select Saga.md' })).not.toBeChecked()
+    await user.click(screen.getByRole('checkbox', { name: 'Select all shown documents' }))
+    expect(toolbar()).toHaveTextContent('3 selected')
+
+    await user.click(screen.getByRole('checkbox', { name: 'Select all shown documents' }))
+    expect(toolbar()).toHaveTextContent('0 selected')
+  })
+
+  it('closes the details pane and checks rows on click instead of opening them', async () => {
+    vi.mocked(getDocuments).mockResolvedValue([saga, fastApi])
+    const user = userEvent.setup()
+    renderWithProviders(<DocumentsPanel />)
+    await user.click(await screen.findByRole('button', { name: 'Saga.md' }))
+    expect(screen.getByRole('complementary', { name: 'Document details' })).toBeInTheDocument()
+
+    await user.click(screen.getByRole('button', { name: 'Select' }))
+    expect(
+      screen.queryByRole('complementary', { name: 'Document details' }),
+    ).not.toBeInTheDocument()
+
+    await user.click(screen.getByText('Saga.md'))
+    expect(screen.getByRole('checkbox', { name: 'Select Saga.md' })).toBeChecked()
+    expect(
+      screen.queryByRole('complementary', { name: 'Document details' }),
+    ).not.toBeInTheDocument()
+  })
+
+  it('asks before removing the selected files, naming them', async () => {
+    vi.mocked(getDocuments).mockResolvedValue([saga, notes, fastApi])
+    const user = await openSelectMode()
+    await user.click(screen.getByRole('checkbox', { name: 'Select Saga.md' }))
+    await user.click(screen.getByRole('checkbox', { name: 'Select notes.txt' }))
+
+    await user.click(screen.getByRole('button', { name: 'Remove from corpus' }))
+
+    const dialog = screen.getByRole('alertdialog', { name: 'Remove 2 files from the corpus?' })
+    expect(
+      within(dialog)
+        .getAllByRole('listitem')
+        .map((item) => item.textContent),
+    ).toEqual(['notes.txt', 'Saga.md'])
+    expect(dialog).toHaveTextContent('The files on disk are not touched')
+    expect(within(dialog).getByRole('button', { name: 'Cancel' })).toHaveFocus()
+    expect(deleteDocuments).not.toHaveBeenCalled()
+  })
+
+  it('removes the selected files when confirmed, then reloads and leaves select mode', async () => {
+    vi.mocked(getDocuments).mockResolvedValueOnce([saga, notes, fastApi])
+    vi.mocked(getDocuments).mockResolvedValue([fastApi])
+    vi.mocked(deleteDocuments).mockResolvedValue(undefined)
+    const user = await openSelectMode()
+    await user.click(screen.getByRole('checkbox', { name: 'Select Saga.md' }))
+    await user.click(screen.getByRole('checkbox', { name: 'Select notes.txt' }))
+    await user.click(screen.getByRole('button', { name: 'Remove from corpus' }))
+
+    await user.click(screen.getByRole('button', { name: 'Remove' }))
+
+    expect(deleteDocuments).toHaveBeenCalledWith(expect.arrayContaining(['saga', 'notes']))
+    await vi.waitFor(() => expect(screen.queryByRole('alertdialog')).not.toBeInTheDocument())
+    expect(toolbar()).not.toBeInTheDocument()
+    await vi.waitFor(() => expect(names()).toEqual(['FastAPI.pdf']))
+    expect(getDocuments).toHaveBeenCalledTimes(2)
+  })
+
+  it('counts the files instead of listing them all when many are selected', async () => {
+    const many = ['a', 'b', 'c', 'd', 'e', 'f', 'g'].map((letter) =>
+      aDocument({ id: letter, name: `${letter}.txt`, display_path: `C:\${letter}.txt` }),
+    )
+    vi.mocked(getDocuments).mockResolvedValue(many)
+    const user = await openSelectMode()
+    await user.click(screen.getByRole('checkbox', { name: 'Select all shown documents' }))
+
+    await user.click(screen.getByRole('button', { name: 'Remove from corpus' }))
+
+    const dialog = screen.getByRole('alertdialog', { name: 'Remove 7 files from the corpus?' })
+    expect(within(dialog).getAllByRole('listitem')).toHaveLength(5)
+    expect(dialog).toHaveTextContent('and 2 more')
+  })
+
+  it('keeps the files when cancelled', async () => {
+    vi.mocked(getDocuments).mockResolvedValue([saga, notes])
+    const user = await openSelectMode()
+    await user.click(screen.getByRole('checkbox', { name: 'Select Saga.md' }))
+    await user.click(screen.getByRole('button', { name: 'Remove from corpus' }))
+
+    await user.click(screen.getByRole('button', { name: 'Cancel' }))
+
+    expect(screen.queryByRole('alertdialog')).not.toBeInTheDocument()
+    expect(deleteDocuments).not.toHaveBeenCalled()
+    expect(toolbar()).toHaveTextContent('1 selected')
+  })
+
+  it('shows a failed removal in the dialog', async () => {
+    vi.mocked(getDocuments).mockResolvedValue([saga, notes])
+    vi.mocked(deleteDocuments).mockRejectedValue(new ApiError(500, 'Qdrant is not running'))
+    const user = await openSelectMode()
+    await user.click(screen.getByRole('checkbox', { name: 'Select Saga.md' }))
+    await user.click(screen.getByRole('checkbox', { name: 'Select notes.txt' }))
+    await user.click(screen.getByRole('button', { name: 'Remove from corpus' }))
+
+    await user.click(screen.getByRole('button', { name: 'Remove' }))
+
+    const dialog = screen.getByRole('alertdialog')
+    expect(await within(dialog).findByRole('alert')).toHaveTextContent(
+      "Couldn't remove the files: Qdrant is not running",
+    )
+  })
+
+  it('removes the open file from its details pane', async () => {
+    vi.mocked(getDocuments).mockResolvedValueOnce([saga, fastApi])
+    vi.mocked(getDocuments).mockResolvedValue([saga])
+    vi.mocked(deleteDocuments).mockResolvedValue(undefined)
+    const user = userEvent.setup()
+    renderWithProviders(<DocumentsPanel />)
+    await user.click(await screen.findByRole('button', { name: 'FastAPI.pdf' }))
+    const details = screen.getByRole('complementary', { name: 'Document details' })
+
+    await user.click(within(details).getByRole('button', { name: 'Remove from corpus' }))
+    const dialog = screen.getByRole('alertdialog', { name: 'Remove FastAPI.pdf from the corpus?' })
+    expect(dialog).toHaveTextContent('The file on disk is not touched')
+    await user.click(within(dialog).getByRole('button', { name: 'Remove' }))
+
+    expect(deleteDocuments).toHaveBeenCalledWith(['fastapi'])
+    await vi.waitFor(() => expect(screen.queryByRole('alertdialog')).not.toBeInTheDocument())
+    expect(
+      screen.queryByRole('complementary', { name: 'Document details' }),
+    ).not.toBeInTheDocument()
+    await vi.waitFor(() => expect(names()).toEqual(['Saga.md']))
   })
 })

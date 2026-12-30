@@ -1,14 +1,16 @@
-from collections.abc import Iterable, Mapping
+import uuid
+from collections.abc import Collection, Iterable, Mapping
 from itertools import batched
 
-from sqlalchemy import select
+from sqlalchemy import delete, select
 from sqlalchemy.orm import Session
 
+from localnest.db.constants import LOOKUP_BATCH_SIZE
 from localnest.db.models import Document, DocumentStatus
 from localnest.db.session import SessionDep
 from localnest.documents.models import DocumentFile
-
-LOOKUP_BATCH_SIZE = 500
+from localnest.indexing.services import detach_documents
+from localnest.indexing.vectors import VectorStore
 
 
 def get_documents(session: SessionDep) -> list[Document]:
@@ -40,6 +42,18 @@ def create_documents(session: Session, files_by_key: Mapping[str, DocumentFile])
     ]
     session.add_all(documents)
     return documents
+
+
+def delete_documents(
+    session: Session, vector_store: VectorStore, ids: Collection[uuid.UUID]
+) -> None:
+    """Remove the documents from the corpus."""
+    index_ids = detach_documents(session, ids)
+    session.execute(delete(Document).where(Document.id.in_(ids)))
+    session.commit()
+
+    for index_id in index_ids:
+        vector_store.delete_documents(index_id, list(ids))
 
 
 def has_changed_on_disk(document: Document, file: DocumentFile) -> bool:
