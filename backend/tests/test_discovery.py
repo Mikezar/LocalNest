@@ -48,3 +48,35 @@ def sample_tree(tmp_path: Path) -> Path:
     (tmp_path / "#2141!~#$422").mkdir()
     (tmp_path / "#2141!~#$422" / "file2.txt").write_text("content")
     return tmp_path
+
+
+def test_volumes_list_the_root_and_mounted_volumes(tmp_path: Path) -> None:
+    for mount in ("Volumes/Backup", "media/me/USB", "mnt/data", "run/media"):
+        (tmp_path / mount).mkdir(parents=True)
+    (tmp_path / "Volumes" / "notadir").write_text("x")
+
+    volumes = _list_volumes(tmp_path)
+
+    assert [volume.name for volume in volumes] == ["/", "Backup", "data", "USB"]
+    assert volumes[0].path == tmp_path
+    assert all(volume.path.is_relative_to(tmp_path) for volume in volumes)
+    assert all(volume.kind == "drive" for volume in volumes)
+
+
+def test_volumes_skip_links_back_to_the_root(tmp_path: Path) -> None:
+    (tmp_path / "Volumes").mkdir()
+    try:
+        (tmp_path / "Volumes" / "Macintosh HD").symlink_to(tmp_path, target_is_directory=True)
+    except OSError:
+        pytest.skip("symlinks are not available here")
+
+    assert [volume.name for volume in _list_volumes(tmp_path)] == ["/"]
+
+
+def test_list_drives_uses_volumes_without_drive_letters(monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.delattr(os, "listdrives", raising=False)
+
+    drives = list_drives()
+
+    assert drives[0].name == "/"
+    assert drives[0].path == Path("/")
