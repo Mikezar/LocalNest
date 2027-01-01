@@ -1,8 +1,10 @@
+import os
 from pathlib import Path
 
 import pytest
 from fastapi.testclient import TestClient
 
+from localnest.documents.discovery import _list_volumes, list_drives
 from localnest.main import app
 
 client = TestClient(app)

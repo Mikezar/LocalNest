@@ -19,6 +19,7 @@ def get_documents(session: Session) -> list[Document]:
 def get_document(session: Session, document_id: uuid.UUID) -> Document | None:
     return session.get(Document, document_id)
 
+
 def get_documents_by_keys(session: Session, path_keys: Iterable[str]) -> dict[str, Document]:
     documents: dict[str, Document] = {}
 
